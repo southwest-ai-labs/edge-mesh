@@ -390,6 +390,8 @@ interface LinkRec {
 	lostHeld?: boolean;
 	/** frames that arrived before we authenticated the peer (its state-vector pull may race our K_AUTH): replayed after */
 	early?: { frames: Uint8Array[]; bytes: number };
+	/** sealed frames that arrived while the mesh was off on a roomless link (qr-sdp): replayed by start() */
+	pending?: { frames: Uint8Array[]; bytes: number };
 	/** a key the peer demonstrably holds (its last handshake frame came under it): rotations are also sealed under it */
 	common?: { material: Uint8Array; rid: string; epoch: number };
 	/** we answered the peer's challenge */
@@ -965,6 +967,7 @@ export function createMesh(opts: MeshOptions): Mesh {
 	function closeRec(rec: LinkRec) {
 		rec.closing = true;
 		links.delete(rec);
+		dropPending(rec);
 		try {
 			rec.link.close();
 		} catch {}
@@ -1036,6 +1039,28 @@ export function createMesh(opts: MeshOptions): Mesh {
 		if (rec.early) earlyTotal -= rec.early.bytes;
 		rec.early = undefined;
 	}
+	/**
+	 * Roomless links (qr-sdp) exist before the mesh starts: frames that arrive while it is off are kept sealed and
+	 * replayed by start(). Same bounds as the pre-auth buffer (one link, all links together).
+	 */
+	let pendingTotal = 0;
+	function keepPending(rec: LinkRec, data: Uint8Array) {
+		if (!rec.pending) rec.pending = { frames: [], bytes: 0 };
+		const p = rec.pending;
+		if (
+			p.frames.length < EARLY_MAX_FRAMES &&
+			p.bytes + data.length <= PRE_AUTH_MAX &&
+			pendingTotal + data.length <= PRE_AUTH_MAX
+		) {
+			p.frames.push(data);
+			p.bytes += data.length;
+			pendingTotal += data.length;
+		}
+	}
+	function dropPending(rec: LinkRec) {
+		if (rec.pending) pendingTotal -= rec.pending.bytes;
+		rec.pending = undefined;
+	}
 	/** R5-S2: handshake frames verified on any link (sender|session|seq) */
 	const hsGlobal = new Lru<string, true>(8192);
 	/** Re-run held frames once the trust state changed (a pending admission may have arrived). */
@@ -1064,7 +1089,14 @@ export function createMesh(opts: MeshOptions): Mesh {
 
 	async function onData(rec: LinkRec, data: Uint8Array) {
 		const lg = rec.legacy;
-		if (!running || rec.closing || data.length < 2) return;
+		if (rec.closing || data.length < 2) return;
+		if (!running) {
+			// a roomless link (qr-sdp) is wired before the first pairing starts this mesh: keep its sealed handshake
+			// frames for start() instead of losing the peer's K_HELLO (start() replays them)
+			if (signFrames && rec.rid === "" && data[0] === F_SDATA)
+				keepPending(rec, data);
+			return;
+		}
 		const signed = data[0] === F_SDATA;
 		if (!signed && signFrames) return reject("unsigned frame");
 		const idLen = data[1];
@@ -1794,6 +1826,29 @@ export function createMesh(opts: MeshOptions): Mesh {
 		}
 	}
 
+	/** Re-run the sealed frames a roomless link carried while this mesh was off (bounded by keepPending). */
+	function replayPending() {
+		for (const rec of links) {
+			const p = rec.pending;
+			rec.pending = undefined;
+			if (!p) continue;
+			pendingTotal -= p.bytes;
+			if (rec.closing) continue;
+			for (const f of p.frames)
+				rec.chain = rec.chain.then(() => onData(rec, f)).catch(err);
+		}
+	}
+	/** A roomless link (qr-sdp) may predate start(): challenge it now instead of waiting for a link event. */
+	function resumeRoomless() {
+		for (const rec of links) {
+			if (rec.closing || rec.authed || rec.legacy || rec.rid !== "") continue;
+			if (signFrames) {
+				if (rec.nonce) resendHello(rec);
+				else startHandshake(rec);
+			} else sendFrame(rec, K_SV, Y.encodeStateVector(doc)).catch(err);
+		}
+	}
+
 	function wireLink(link: PeerLink, rid: string) {
 		const isData = running && rid === dataRid;
 		const lg = running && !isData ? legacy.get(rid) : undefined;
@@ -1858,6 +1913,7 @@ export function createMesh(opts: MeshOptions): Mesh {
 			reasm.clear();
 			dropHeld(rec);
 			dropEarly(rec);
+			dropPending(rec);
 			links.delete(rec);
 			setStatus();
 		});
@@ -1923,6 +1979,9 @@ export function createMesh(opts: MeshOptions): Mesh {
 		await loadKeys();
 		running = true;
 		setStatus();
+		// a roomless link (qr-sdp) may carry frames from before this start, and no link event will come again
+		replayPending();
+		resumeRoomless();
 		await joinRoom(dataRid, sigKey!);
 		await syncLegacy();
 		// adopt what is pending (rotations already held) and, on an owner device, execute what is pending at once (a
