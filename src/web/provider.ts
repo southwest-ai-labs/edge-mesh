@@ -2479,6 +2479,10 @@ export function createMesh(opts: MeshOptions): Mesh {
 		const rid = await derivePairRoomId(b64uDecode(p.pairSecret));
 		guestSession = { s: guest, rid };
 		pairRids.add(rid);
+		// a roomless link (qr-sdp) may already be wired: the device was online when this pairing started, so its
+		// subscription ran before the session existed and no further link event will bring it (join() is a no-op)
+		for (const l of links)
+			if (!l.closing && l.rid === "") guestSession.s.attach(sendPair(l.link));
 		await joinRoom(rid, await derivePairKey(b64uDecode(p.pairSecret)));
 		const timeout = setTimeout(
 			() => guest.fail(new Error("pairing timed out")),
@@ -2531,8 +2535,16 @@ export function createMesh(opts: MeshOptions): Mesh {
 				throw new Error(
 					`pairing refused: the host is at epoch ${g.epoch}, this device at ${epoch}`,
 				);
-			// leave the current network BEFORE touching keys or the doc: nothing of one mesh may reach the other
-			if (running) stopNetwork();
+			// A re-pair within the same mesh keeps the running network: the roomless link (qr-sdp) that carries the
+			// pairing is this device's only path to the host and no transport event re-creates it (`join()` is a
+			// no-op), so tearing the network down here left a reloaded device with zero peers (Fi'ze #94). Moving to
+			// ANOTHER mesh already went offline above (`resumeOld`); `switching` stays as the guard for that case.
+			const keptNetwork = running && !switching;
+			if (running && !keptNetwork) stopNetwork();
+			// the key this device talks with before adopting the grant (the grant may name a newer epoch)
+			const prevEpoch = epoch;
+			const prevRid = dataRid;
+			const prevMat = docMat;
 			if (switching) {
 				// nothing of the old mesh's security state survives a move
 				secUnsub?.();
@@ -2571,6 +2583,36 @@ export function createMesh(opts: MeshOptions): Mesh {
 			await vault.setMeshKey(key);
 			await persistEpoch(g.epoch);
 			epoch = g.epoch;
+			if (keptNetwork) {
+				// the grant may bring the key of a newer epoch (a re-key while this device was away): adopt it the
+				// way a rotation does, keeping the authenticated links — they seal with the new key from now on
+				try {
+					await loadKeys(key);
+					if (prevRid !== dataRid) {
+						for (const l of links)
+							if (!l.legacy && l.rid === prevRid) l.rid = dataRid;
+						if (prevMat)
+							legacy.set(prevRid, {
+								epoch: prevEpoch,
+								rid: prevRid,
+								material: prevMat,
+							});
+						legacy.delete(dataRid);
+						while (legacy.size > MAX_RETIRED) {
+							const oldest = [...legacy.values()].sort(
+								(x, y) => x.epoch - y.epoch,
+							)[0] as Legacy;
+							legacy.delete(oldest.rid);
+							leaveRoom(oldest.rid);
+						}
+						if (sigKey) await joinRoom(dataRid, sigKey);
+					}
+				} catch (e) {
+					// never stay online with material the vault only half adopted: the caller can pair again
+					stopNetwork();
+					throw e;
+				}
+			}
 			// the rotation that produced this key (if any): lets this device take part in tie-breaks of its epoch
 			curRotId = typeof g.rotId === "string" ? g.rotId : null;
 			const cr = curRotId ? sec?.rotation(curRotId) : undefined;
