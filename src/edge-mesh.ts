@@ -37,6 +37,7 @@ import { bytesAHex, hexABytes } from "./protocol/utils.js";
 import {
 	createSnapshotManager,
 	type Snapshot,
+	type SnapshotProfileEntry,
 	type SnapshotConfig,
 	type SnapshotManager,
 	type Subscription,
@@ -70,6 +71,22 @@ import { isTipoMensaje, TIPO_MENSAJE } from "./types/index.js";
  * Reserved transaction origin used when the mutation guard reverts unauthorized changes (self-healing).
  */
 export const MUTATION_REVERT_ORIGIN = "mutation-guard-revert";
+
+/**
+ * Adaptador de caché restaurable registrado por la app anfitriona.
+ * El core no conoce los gestores del dominio: exporta/importa el estado del
+ * snapshot y recarga desde el OpLog a través de este seam, conservando las
+ * claves persistidas de cada dominio.
+ */
+export interface AdaptadorCacheRestauracion {
+	exportarEstadoCache?: () =>
+		| readonly (readonly [string, unknown])[]
+		| Promise<readonly (readonly [string, unknown])[]>;
+	importarEstadoCache?: (
+		entradas: readonly (readonly [string, unknown])[],
+	) => void | Promise<void>;
+	recargarDesdeOpLog?: (desdeSnapshot: boolean) => void | Promise<void>;
+}
 
 export type MutationGuardFn = (
 	origin: unknown,
@@ -304,6 +321,8 @@ export class EdgeMesh {
 	readonly peerSecureChannels: Map<NodoId, PqcChannelState>;
 	/** Tipos de mensaje de dominio registrados por la app anfitriona (`registrarTipoMensaje`). */
 	readonly tiposExtensibles: Set<string> = new Set();
+	/** Adaptadores de caché restaurable por docId, registrados por la app (`registrarAdaptadorCache`). */
+	readonly adaptadoresCache: Map<string, AdaptadorCacheRestauracion> = new Map();
 	readonly pqcHandshake: PqcHandshake;
 	readonly meshGossip: MeshGossip;
 
@@ -818,6 +837,11 @@ export class EdgeMesh {
 			throw new Error(`Tipo de mensaje invalido: ${JSON.stringify(tipo)}`);
 		}
 		this.tiposExtensibles.add(tipo);
+	}
+
+	/** Registra (o reemplaza) el adaptador de restauración de un docId de dominio. */
+	registrarAdaptadorCache(docId: string, adaptador: AdaptadorCacheRestauracion): void {
+		this.adaptadoresCache.set(docId, adaptador);
 	}
 
 	/** Exposed for tests / external transports feeding envelopes. */
@@ -1338,9 +1362,12 @@ export class EdgeMesh {
 				this.authorizer.obtenerRoleAssignmentsMap().entries(),
 			);
 
-			let profiles: [string, any][] = [];
-			if ((this as any).profiles) {
-				profiles = (this as any).profiles.exportCache();
+			let profiles: [string, SnapshotProfileEntry][] = [];
+			for (const adaptador of this.adaptadoresCache.values()) {
+				if (adaptador.exportarEstadoCache) {
+					const exportadas = (await adaptador.exportarEstadoCache()) as [string, SnapshotProfileEntry][];
+					profiles = [...profiles, ...exportadas];
+				}
 			}
 
 			const merkleTree = this.merkleTree;
@@ -1445,12 +1472,8 @@ export class EdgeMesh {
 			this.snapshotRestored = true;
 
 			const lastSeq = snapshot.state.lastOpSequence ?? 0;
-			for (const [docId, opLog] of this.logsDoc.entries()) {
-				if (docId === "maloca_profiles" && (this as any).profiles) {
-					await (this as any).profiles.loadProfiles(true);
-				} else if (docId === "maloca_karma" && (this as any).karma) {
-					await (this as any).karma.loadFromOpLog(true);
-				}
+			for (const [docId] of this.logsDoc.entries()) {
+				await this.adaptadoresCache.get(docId)?.recargarDesdeOpLog?.(true);
 			}
 
 			return true;
@@ -1488,8 +1511,12 @@ export class EdgeMesh {
 		if (snapshot.state.roleAssignments) {
 			this.authorizer.cargarRoleAssignmentsMap(snapshot.state.roleAssignments);
 		}
-		if (snapshot.state.profiles && (this as any).profiles) {
-			(this as any).profiles.importCache(snapshot.state.profiles);
+		if (snapshot.state.profiles) {
+			for (const adaptador of this.adaptadoresCache.values()) {
+				if (adaptador.importarEstadoCache) {
+					await adaptador.importarEstadoCache(snapshot.state.profiles);
+				}
+			}
 		}
 		if (snapshot.state.merkleTree) {
 			const mtData = snapshot.state.merkleTree as any;
@@ -1518,18 +1545,19 @@ export class EdgeMesh {
 		this.snapshotRestored = false;
 		this.authorizer.cargarGrantsMap([]);
 		this.authorizer.cargarRoleAssignmentsMap([]);
-		if ((this as any).profiles) {
-			(this as any).profiles.importCache([]);
+		for (const adaptador of this.adaptadoresCache.values()) {
+			if (adaptador.importarEstadoCache) {
+				await adaptador.importarEstadoCache([]);
+			}
 		}
 		this.merkleTree = new MerkleTree();
 		this.governance.destruir();
 		this.subscriptions.clear();
 
-		if ((this as any).profiles) {
-			await (this as any).profiles.loadProfiles(false);
-		}
-		if ((this as any).karma) {
-			await (this as any).karma.loadFromOpLog(false);
+		for (const adaptador of this.adaptadoresCache.values()) {
+			if (adaptador.recargarDesdeOpLog) {
+				await adaptador.recargarDesdeOpLog(false);
+			}
 		}
 	}
 
