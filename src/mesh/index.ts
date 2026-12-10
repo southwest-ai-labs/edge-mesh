@@ -1162,18 +1162,18 @@ export class MeshManager extends EventTarget {
 
 	// ─── PEER DISCOVERY ──────────────────────────────────────────────────
 
-	async descubrirSalon(salonId: string): Promise<readonly NodoId[]> {
-		// Buscar peers que estén en el namespace del salón
-		const peersEnSalon = this.namespacePeers.get(`salon:${salonId}`);
-		if (peersEnSalon !== undefined) {
-			return Array.from(peersEnSalon);
+	async descubrirPorNamespace(namespace: string): Promise<readonly NodoId[]> {
+		// Buscar peers que estén en el namespace indicado
+		const peersEnNamespace = this.namespacePeers.get(namespace);
+		if (peersEnNamespace !== undefined) {
+			return Array.from(peersEnNamespace);
 		}
 
 		// Preguntar via gossip a peers conocidos
-		const preguntaId = `discover:${salonId}:${Date.now()}`;
+		const preguntaId = `discover:${namespace}:${Date.now()}`;
 		await this.transmitirConGossip(
 			this.config.namespacePorDefecto,
-			{ tipo: "discover", salonId, preguntaId },
+			{ tipo: "discover", namespace, preguntaId },
 			3,
 		);
 
