@@ -92,7 +92,8 @@ export type ParPublico = Uint8Array;
 
 export interface Envolvente {
 	readonly id: string;
-	readonly tipo: TipoMensaje;
+	// TIPO_MENSAJE registra los tipos del core; los paquetes de dominio definen los suyos como strings (cable compatible).
+	readonly tipo: string;
 	readonly origen: NodoId;
 	readonly destino: NodoId | "*";
 	readonly timestamp: number;

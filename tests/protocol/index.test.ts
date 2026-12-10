@@ -42,12 +42,17 @@ describe("protocol", () => {
 			const env = createEnvelope("sync", mockNodoId, mockDestinoId, {});
 
 			expect(validateEnvelope({ ...env, id: "" })).toBe(false);
-			expect(validateEnvelope({ ...env, tipo: "invalid" as any })).toBe(false);
+			expect(validateEnvelope({ ...env, tipo: "" })).toBe(false);
 			expect(validateEnvelope({ ...env, origen: "" as any })).toBe(false);
 			expect(validateEnvelope({ ...env, destino: "" as any })).toBe(false);
 			expect(validateEnvelope({ ...env, timestamp: 0 })).toBe(false);
 			expect(validateEnvelope({ ...env, version: 0 })).toBe(false);
 			expect(validateEnvelope({ ...env, nonce: "" })).toBe(false);
+		});
+
+		it("should accept a domain-specific type outside the core registry", () => {
+			const env = createEnvelope("credencial", mockNodoId, mockDestinoId, {});
+			expect(validateEnvelope(env)).toBe(true);
 		});
 	});
 

@@ -1,11 +1,5 @@
 import type { PostQuantumIdentity } from "../identity/index.js";
-import type {
-	Envolvente,
-	NodoId,
-	ParPublico,
-	TipoMensaje,
-} from "../types/index.js";
-import { TIPO_MENSAJE } from "../types/index.js";
+import type { Envolvente, NodoId, ParPublico } from "../types/index.js";
 
 // ─── CAPA DE CIFRADO (re-exportada) ────────────────────────────────────────
 //
@@ -68,7 +62,7 @@ function generarNonce(): string {
 }
 
 export function createEnvelope(
-	tipo: TipoMensaje,
+	tipo: string,
 	origen: NodoId,
 	destino: NodoId | "*",
 	payload: unknown,
@@ -89,7 +83,12 @@ export function createEnvelope(
 
 export function validateEnvelope(env: Envolvente): boolean {
 	if (!env.id || typeof env.id !== "string") return false;
-	if (!env.tipo || !Object.values(TIPO_MENSAJE).includes(env.tipo))
+	if (
+		typeof env.tipo !== "string" ||
+		env.tipo.trim().length === 0 ||
+		env.tipo.length > 64 ||
+		!/^[a-zA-Z0-9_:-]+$/.test(env.tipo)
+	)
 		return false;
 	if (!env.origen || typeof env.origen !== "string") return false;
 	if (!env.destino || typeof env.destino !== "string") return false;
