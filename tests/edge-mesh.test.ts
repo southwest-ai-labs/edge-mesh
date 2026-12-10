@@ -167,6 +167,31 @@ describe("EdgeMesh", () => {
 		remoteAdapter.destroy();
 	});
 
+	it("drops unregistered domain tipos at the receive boundary; registered ones pass", async () => {
+		await edgeMesh.iniciar();
+		const recibidoSpy = vi.fn();
+		edgeMesh.on("mensajeRecibido", recibidoSpy);
+		const sobreDominio = (id: string) => ({
+			id,
+			tipo: "credencial",
+			origen: "zzz-remote" as NodoId,
+			destino: "edge-node" as NodoId,
+			timestamp: Date.now(),
+			version: 1,
+			nonce: id,
+			payload: { ok: true },
+		});
+
+		await edgeMesh.recibirEnvelope(sobreDominio("env-dominio-1"));
+		expect(recibidoSpy).not.toHaveBeenCalled();
+
+		edgeMesh.registrarTipoMensaje("credencial");
+		await edgeMesh.recibirEnvelope(sobreDominio("env-dominio-2"));
+		expect(recibidoSpy).toHaveBeenCalledTimes(1);
+
+		expect(() => edgeMesh.registrarTipoMensaje("tipo con espacios")).toThrow();
+	});
+
 	it("should process valid SYNC envelopes and emit syncCompletado", async () => {
 		await edgeMesh.iniciar();
 

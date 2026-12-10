@@ -62,7 +62,7 @@ import type {
 	TipoMensaje,
 	VerificadorVotos,
 } from "./types/index.js";
-import { TIPO_MENSAJE } from "./types/index.js";
+import { isTipoMensaje, TIPO_MENSAJE } from "./types/index.js";
 
 // ─── YJS ADAPTER ───────────────────────────────────────────────────────────
 
@@ -302,6 +302,8 @@ export class EdgeMesh {
 	readonly yjsAdapter: YjsAdapter;
 	readonly offlineQueue: PersistentOfflineQueue;
 	readonly peerSecureChannels: Map<NodoId, PqcChannelState>;
+	/** Tipos de mensaje de dominio registrados por la app anfitriona (`registrarTipoMensaje`). */
+	readonly tiposExtensibles: Set<string> = new Set();
 	readonly pqcHandshake: PqcHandshake;
 	readonly meshGossip: MeshGossip;
 
@@ -805,6 +807,19 @@ export class EdgeMesh {
 
 	// ─── PROCESAMIENTO DE MENSAJES ───────────────────────────────────────
 
+	/**
+	 * Registra un tipo de mensaje de dominio para que la recepción lo acepte.
+	 * Sin registro, los tipos fuera del registro del core se descartan antes de
+	 * deduplicar, iniciar PQC o emitir `mensajeRecibido`: cada dominio declara
+	 * los suyos (y responde por su política de autenticación al recibirlos).
+	 */
+	registrarTipoMensaje(tipo: string): void {
+		if (!/^[a-zA-Z0-9_:-]{1,64}$/.test(tipo)) {
+			throw new Error(`Tipo de mensaje invalido: ${JSON.stringify(tipo)}`);
+		}
+		this.tiposExtensibles.add(tipo);
+	}
+
 	/** Exposed for tests / external transports feeding envelopes. */
 	async recibirEnvelope(env: unknown): Promise<void> {
 		await this.procesarMensaje(env);
@@ -813,6 +828,15 @@ export class EdgeMesh {
 	private async procesarMensaje(env: unknown): Promise<void> {
 		if (!validateEnvelope(env as never)) return;
 		const envolvente = env as Envolvente;
+
+		// Frontera de dominio: tipo ni del core ni registrado por la app -> fuera
+		// antes de deduplicar, negociar PQC o emitir eventos sin autenticar.
+		if (
+			!isTipoMensaje(envolvente.tipo) &&
+			!this.tiposExtensibles.has(envolvente.tipo)
+		) {
+			return;
+		}
 
 		if (this.deduplicator.esDuplicado(envolvente)) return;
 

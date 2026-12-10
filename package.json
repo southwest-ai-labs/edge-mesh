@@ -74,6 +74,11 @@
       "types": "./dist/transport/index.d.ts",
       "import": "./dist/transport/index.js",
       "default": "./dist/transport/index.js"
+    },
+    "./transport/node": {
+      "types": "./dist/transport/node.d.ts",
+      "import": "./dist/transport/node.js",
+      "default": "./dist/transport/node.js"
     }
   },
   "types": "./dist/index.d.ts",
