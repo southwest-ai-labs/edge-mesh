@@ -5,7 +5,7 @@ import {
 	runCpuDot,
 	runCpuMatrixScale,
 	type GpuTask,
-} from "../../src/index.js";
+} from "../../src/adapters/gpu-agent/index.js";
 
 describe("GpuAgent - CPU Fallback Calculations", () => {
 	it("should correctly compute vector sum on CPU", () => {

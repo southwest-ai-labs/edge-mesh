@@ -227,32 +227,11 @@ Coordinates real-time P2P chat messages backed by a shared Yjs array.
 A FIFO message buffer storing unsent packets in `IStorage`.
 - `handlePeerReconnect(peerId: NodoId)`: Automatically triggers queue flushes when a peer reconvenes.
 
-### `ExamenCompartido` (Class)
-CRDT document mapping questions and answers for virtual exams.
-- **Constants**: `TIPO_PREGUNTA` (`OPCION_MULTIPLE`, `VERDADERO_FALSO`, `RESPUESTA_CORTA`, `ENSAYO`).
-- **Methods**:
-  - `cargarPreguntas(preguntas)`
-  - `enviarRespuesta(estudianteId, preguntaId, respuesta)`
-  - `iniciarExamen()` / `finalizarExamen()`
+### `ExamenCompartido` / Salones — MOVIDO
+> Dominio WorldExams: vive en `@worldexams/salones-examen` (apps/worldexams/packages/salones-examen), no en el core generico. Los ejemplos `docs/examples/salon-virtual.ts` y `exam-room.ts` se retiraron con el traslado.
 
----
-
-## 8. Salones (Virtual Rooms)
-
-### `SalonVirtual` (Class)
-Combines P2P chat channels and shared document maps.
-- **Constants**: `TIPO_SALON` (`EXAMEN`, `REUNION`, `CHAT`), `ESTADO_SALON` (`CREANDO`, `ACTIVO`, `CERRADO`).
-- **Methods**:
-  - `unirse(participanteId)`
-  - `abandonar(participanteId)`
-  - `enviarMensaje(texto)`
-  - `compartirContenido(clave, valor)`
-  - `obtenerInfo()`
-
-### `SalonesManager` (Class)
-- `crearSalon(nombre, tipo?, maxParticipantes?)`
-- `unirseSalon(salonId)`
-- `cerrarSalon(salonId)`
+### `SalonVirtual` / `SalonesManager` — MOVIDO
+> Idem: `SalonesManager`, `SalonVirtual` y `TIPO_SALON` se importan desde `@worldexams/salones-examen`.
 
 ---
 
@@ -349,35 +328,16 @@ Periodically serializes complete document states.
 
 ## 16. Offline-First Semantic Memory (Node Memory)
 
-### `createNodeMemory(options)`
+### `createNodeMemory(options)` — subpath `./node-memory`
+> Node-only (arrastra `node:crypto`): se importa desde `@swal/edge-mesh/node-memory`, no desde la raiz.
 Creates a secure offline-first node memory adapter that logs Yjs CRDT mutations, performs SHA-256 content deduplication, and schedules syncing with Xavier's agent store.
 - **Options**: `NodeMemoryOptions` (`appId`, `instanceId`, `storage`, `edgeMesh`, `xavierApiUrl`).
 
 ---
 
-## 17. Maloca Services
+## 17. Maloca Services — MOVIDO
 
-### `MalocaKernel` (Class)
-Extends `EdgeMesh` to act as the core of a decentralized profile and reputation system.
-- `profiles: ProfileManager`: Logical profile registry mapping human/service details.
-- `karma: KarmaManager`: Peer reputation and trust scorer, supporting dynamic score decays calculated at runtime.
-
-### `EventBus` (Class)
-Enqueues mesh events with an 1-hour TTL using Gossip replaying and `PersistentEventQueue` over `IStorage` to guarantee zero event loss.
-- **Constants**: `TIPO_EVENTO_MALOCA` (`PERFIL_ACTUALIZADO`, `TRANSACCION_KARMA`, `PLUGIN_REGISTRADO`, `EVENTO_SISTEMA`).
-
-### `EvidentiaManager` (Class)
-Verifiable notarization system integrating SHA-256 and ML-DSA-65 signatures.
-- `createProof(datos)`: Signs data to generate cryptographic proof.
-- `verifyProof(proof)`: Validates integrity proof of notary data.
-
-### `PluginRegistry` (Class)
-Gossip-driven directory mapping capabilities of active plugins.
-
-### `PolygonBridge` (Class)
-Submits Evidentia notary proofs to a Polygon testnet smart contract (`EvidentiaAnchor`) with offline buffer retries.
-
----
+> El dominio Maloca (kernel, backoffice, gateway, perfiles, event-bus, polygon-bridge) vive en la app Maloca: `@swal/maloca-mesh` y `@swal/maloca-bridge` (apps/maloca/packages/). Del antiguo bloque quedan en el core, como mecanismos genericos, `KarmaManager` y la evidencia firmada `EvidentiaManager`/`MerkleTree` (subpath `./trust`, secciones de confianza), sin nombres de dominio en su superficie.
 
 ## 18. Domain Adapters
 

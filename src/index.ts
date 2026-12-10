@@ -1,18 +1,8 @@
 // ─── EDGE MESH ─────────────────────────────────────────────────────────────
-// Re-export completo de todo el paquete
+// Barrel raiz: SOLO superficie generica del core.
+// El dominio vive en sus apps; lo node-only sale por subpaths
+// (./node-memory, ./gpu-agent). Ver `exports` en package.json.
 
-// ─── GPU AGENT ────────────────────────────────────────────────────────────
-export type {
-	GpuKernelType,
-	GpuTask,
-	GpuTaskResult,
-} from "./adapters/gpu-agent/index.js";
-export {
-	GpuAgentPlugin,
-	runCpuDot,
-	runCpuMatrixScale,
-	runCpuVectorSum,
-} from "./adapters/gpu-agent/index.js";
 export type { AuthzEventMap, CapacidadEstandar } from "./authz/index.js";
 // ─── AUTHZ ────────────────────────────────────────────────────────────────
 export {
@@ -115,15 +105,6 @@ export {
 	parseSwalNamespace,
 	swalNamespace,
 } from "./namespaces/index.js";
-// ─── NODE MEMORY ──────────────────────────────────────────────────────────
-export type {
-	MemoryEvent,
-	MemoryKind,
-	MemoryRecord,
-	NodeMemory,
-	NodeMemoryOptions,
-} from "./node-memory/index.js";
-export { createNodeMemory } from "./node-memory/index.js";
 export type { OpLogConfig, OpLogEventMap } from "./op-log/index.js";
 // ─── OP LOG ───────────────────────────────────────────────────────────────
 export { OpLog } from "./op-log/index.js";
@@ -149,9 +130,17 @@ export {
 // ─── PROTOCOL ─────────────────────────────────────────────────────────────
 export { canonicalStringify } from "./protocol/canonical.js";
 export type { DeduplicatorConfig } from "./protocol/index.js";
+export type { SesionCifrada } from "./protocol/index.js";
 export {
+	abrirPayload,
+	aceptarSesionCifrada,
 	canonicalEnvelopeBytes,
+	cifrarPayload,
+	cifrarYSiguiente,
 	createEnvelope,
+	esEnvolventeCifrado,
+	GuardiaReplay,
+	iniciarSesionCifrada,
 	MessageDeduplicator,
 	signEnvelope,
 	validateEnvelope,
@@ -204,21 +193,7 @@ export {
 	parseRelayUrl,
 	resolveRelayUrl,
 } from "./transport/relay-config.js";
-export type {
-	IceServerConfig,
-	RelayServerOptions,
-} from "./transport/relay-server.js";
-export { RelayServer } from "./transport/relay-server.js";
 // ─── TRANSPORT ────────────────────────────────────────────────────────────
-export type { TorTransportAdapterOptions } from "./transport/TorTransportAdapter.js";
-export { TorTransportAdapter } from "./transport/TorTransportAdapter.js";
-export type { TorConfig } from "./transport/tor.js";
-export {
-	generateTorrc,
-	getTorDataDir,
-	TorOnionTransport,
-} from "./transport/tor.js";
-export { TorUnavailableError } from "./transport/tor-errors.js";
 export type { ITransport } from "./transport/types.js";
 // ─── SECURITY ─────────────────────────────────────────────────────────────
 export type { RateLimiterConfig } from "./security/rate-limiter.js";

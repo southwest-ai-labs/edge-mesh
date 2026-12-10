@@ -209,7 +209,7 @@ await chat.enviarMensaje("Hello from Node!");
 Orchestrate meeting rooms with participant tracking and shared document maps.
 
 ```typescript
-import { SalonesManager, TIPO_SALON } from "@swal/edge-mesh";
+import { SalonesManager, TIPO_SALON } from "@worldexams/salones-examen";
 
 const salonesManager = new SalonesManager(mesh);
 

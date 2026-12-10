@@ -1,6 +1,6 @@
 {
   "name": "@swal/edge-mesh",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "workspaces": [
     ".",
     "packages/*"
@@ -54,6 +54,16 @@
       "types": "./dist/trust/index.d.ts",
       "import": "./dist/trust/index.js",
       "default": "./dist/trust/index.js"
+    },
+    "./node-memory": {
+      "types": "./dist/node-memory/index.d.ts",
+      "import": "./dist/node-memory/index.js",
+      "default": "./dist/node-memory/index.js"
+    },
+    "./gpu-agent": {
+      "types": "./dist/adapters/gpu-agent/index.d.ts",
+      "import": "./dist/adapters/gpu-agent/index.js",
+      "default": "./dist/adapters/gpu-agent/index.js"
     },
     "./types": {
       "types": "./dist/types/index.d.ts",
