@@ -45,13 +45,6 @@ export { createEdgeMeshNode, ESTADO_TRANSICIONES } from "./core/node.js";
 export type { MutationGuardFn } from "./edge-mesh.js";
 // ─── CORE ─────────────────────────────────────────────────────────────────
 export { EdgeMesh, MUTATION_REVERT_ORIGIN, YjsAdapter } from "./edge-mesh.js";
-// ─── GOS INTEGRATION & TELEMETRY ──────────────────────────────────────────
-export type {
-	BandwidthTelemetry,
-	GosBridgeConfig,
-	NodeTelemetry,
-} from "./gos/GosBridge.js";
-export { GosBridge } from "./gos/GosBridge.js";
 export type {
 	AuthorityEventMap,
 	EstadoPropuesta,
