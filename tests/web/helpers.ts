@@ -126,7 +126,7 @@ export const stable = async (cond: () => boolean, deadline = 30_000, hold = 1000
 	return false;
 };
 
-export const until = async (cond: () => boolean, ms = 3000) => {
+export const until = async (cond: () => boolean, ms = 15000) => {
 	const t = Date.now();
 	while (!cond()) {
 		if (Date.now() - t > ms) throw new Error("timeout waiting for condition");

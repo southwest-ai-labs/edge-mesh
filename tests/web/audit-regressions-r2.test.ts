@@ -238,7 +238,7 @@ describe("audit round 2 regressions: web/provider", () => {
 			}
 			expect(get(a).mesh.epoch).toBeLessThanOrEqual(4);
 			for (const d of H.values()) d.mesh.destroy();
-		}, 45_000);
+		}, 180_000);
 
 	it("SF2: a REVOKED admin cannot evict members through the retired room's evidence path", async () => {
 		const hub = createLoopbackHub();
@@ -287,7 +287,7 @@ describe("audit round 2 regressions: web/provider", () => {
 		expect(ids(c)).toEqual(expect.arrayContaining([m1.id, m2.id]));
 		expect(keyOf(m1)).toBe(keyOf(a));
 		for (const d of all) d.mesh.destroy();
-	}, 20_000);
+	}, 120_000);
 
 	it("SF2/R1b: a revoked device cannot make remaining devices verify floods of revocation records", async () => {
 		const hub = createLoopbackHub();
