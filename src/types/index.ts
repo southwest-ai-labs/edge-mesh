@@ -17,19 +17,6 @@ export const TIPO_MENSAJE = {
 	GOVERNANCE: "governance",
 	IDENTITY: "identity",
 	ERROR: "error",
-	// ── CAPA MÉDICA (docs/medico/protocolo.md §7) ──
-	//
-	// El tráfico de credenciales NO pasa por AUTHZ a propósito: una concesión
-	// authz es estado de *capacidad local*, mientras que una credencial es una
-	// *afirmación replicada*. Confundirlas vuelve ambas inauditables — una
-	// concesión se puede revocar sin tocar el registro que la replicó, y un
-	// registro parece revocable cuando no lo es.
-	/** Presentación, solicitud y respuesta de una `CredencialMedica`. */
-	CREDENCIAL: "credencial",
-	/** Aval de un par (`Aval`) y su revocación. */
-	AVAL: "aval",
-	/** Instantánea de un registro nacional, direccionada por hash. */
-	REGISTRO: "registro",
 	PQC_HANDSHAKE: "pqc_handshake",
 	KEM_REPLY: "kem_reply",
 	PQC_ACK: "pqc_ack",
