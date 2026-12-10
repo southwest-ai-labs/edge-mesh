@@ -73,10 +73,6 @@ export {
 	serializeKeypair,
 	TIPO_IDENTIDAD,
 } from "./identity/index.js";
-export type { MalocaBackofficeOptions } from "./maloca/backoffice.js";
-export { MalocaBackoffice } from "./maloca/backoffice.js";
-export type { EventoMaloca, TipoEventoMaloca } from "./maloca/event-bus.js";
-export { EventBus, TIPO_EVENTO_MALOCA } from "./maloca/event-bus.js";
 export type {
 	Evidentia,
 	EvidentiaFirmada,
@@ -99,23 +95,13 @@ export {
 	FACTOR_DECAY_MIN,
 	KarmaManager,
 } from "./trust/karma.js";
-export { MalocaKernel } from "./maloca/kernel.js";
-export { MetadataManager } from "./maloca/metadata.js";
-export type { Perfil } from "./maloca/perfil.js";
-export { ProfileManager } from "./maloca/perfil.js";
 export type {
-	EstadoPlugin,
-	PluginInfo,
-	TipoPlugin,
-} from "./maloca/plugin-registry.js";
-// ─── MALOCA ───────────────────────────────────────────────────────────────
-export { PluginRegistry } from "./maloca/plugin-registry.js";
-export type {
-	MetadatosCompartidos,
-	PerfilHumano,
-	PerfilServicio,
-} from "./maloca/types.js";
-export type { Karma, TransaccionKarma } from "./trust/types.js";
+	Anchor,
+	Karma,
+	PolygonBridge,
+	PolygonBridgeConfig,
+	TransaccionKarma,
+} from "./trust/types.js";
 export type {
 	EstrategiaFanOut,
 	GossipMessage,
@@ -125,21 +111,13 @@ export type {
 } from "./mesh/index.js";
 // ─── MESH ESCALABLE ───────────────────────────────────────────────────────
 export { ESTRATEGIA_FAN_OUT, MeshManager } from "./mesh/index.js";
-export type {
-	DataOffer,
-	NamespaceEventMap,
-	OffersGossipConfig,
-} from "./namespaces/index.js";
+export type { NamespaceEventMap } from "./namespaces/index.js";
 // ─── NAMESPACES ───────────────────────────────────────────────────────────
 export {
-	getOfferSigningString,
 	NAMESPACE_POR_DEFECTO,
 	NamespaceManager,
 	namespacesAreIsolated,
-	OFFERS_TOPIC,
-	OffersGossip,
 	parseSwalNamespace,
-	SWAL_DATA_COMMONS_OFFERS,
 	swalNamespace,
 } from "./namespaces/index.js";
 // ─── NODE MEMORY ──────────────────────────────────────────────────────────
@@ -205,9 +183,11 @@ export {
 	TIPO_SALON,
 } from "./salones/manager.js";
 export type {
+	Snapshot,
 	SnapshotEventMap,
 	SnapshotManagerConfig,
 	SnapshotMetadata,
+	SnapshotProfileEntry,
 } from "./snapshot/index.js";
 // ─── SNAPSHOT ─────────────────────────────────────────────────────────────
 export {
@@ -259,5 +239,8 @@ export {
 } from "./transport/tor.js";
 export { TorUnavailableError } from "./transport/tor-errors.js";
 export type { ITransport } from "./transport/types.js";
+// ─── SECURITY ─────────────────────────────────────────────────────────────
+export type { RateLimiterConfig } from "./security/rate-limiter.js";
+export { TokenBucketRateLimiter } from "./security/rate-limiter.js";
 // ─── TYPES ────────────────────────────────────────────────────────────────
 export * from "./types/index.js";

@@ -24,4 +24,10 @@ export {
 	FACTOR_DECAY_MIN,
 	KarmaManager,
 } from "./karma.js";
-export type { Karma, TransaccionKarma } from "./types.js";
+export type {
+	Anchor,
+	Karma,
+	PolygonBridge,
+	PolygonBridgeConfig,
+	TransaccionKarma,
+} from "./types.js";

@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TokenBucketRateLimiter } from "../../src/security/rate-limiter.js";
 import { ChatChannel } from "../../src/chat/index.js";
-import { YjsAdapter, EdgeMesh } from "../../src/edge-mesh.js";
-import { MalocaGatewayAPI } from "../../src/maloca/gateway/api.js";
-import { MalocaWSGateway } from "../../src/maloca/gateway/websocket.js";
-import {
-	loginWithPQC,
-	authRateLimiter,
-} from "../../src/maloca/gateway/auth.js";
+import { YjsAdapter } from "../../src/edge-mesh.js";
 import { MeshManager } from "../../src/mesh/index.js";
 import type { GossipMessage } from "../../src/mesh/index.js";
 import type { NodoId } from "../../src/types/index.js";
@@ -80,84 +74,6 @@ describe("TokenBucketRateLimiter and Security Rate Limiting", () => {
 		vi.advanceTimersByTime(1000);
 		const idAfterRefill = await channel.enviarMensaje("after refill");
 		expect(idAfterRefill).toBeDefined();
-	});
-
-	it("should rate limit Gateway REST API per IP/peer", async () => {
-		const mesh = new EdgeMesh({
-			nodoId: "test-node" as NodoId,
-			storageBackend: "mem",
-		});
-		const api = new MalocaGatewayAPI(mesh);
-		const clientIp = "192.168.1.50";
-
-		// Gateway API allows 100 burst tokens
-		for (let i = 0; i < 100; i++) {
-			const status = await api.getMeshStatus(clientIp);
-			expect(status.status).toBe("online");
-		}
-
-		// 101st request should be rejected
-		await expect(api.getMeshStatus(clientIp)).rejects.toThrow(
-			"Rate limit exceeded: 429",
-		);
-
-		// Different IP should not be blocked
-		const otherIpStatus = await api.getMeshStatus("192.168.1.51");
-		expect(otherIpStatus.status).toBe("online");
-	});
-
-	it("should rate limit Gateway WS Connect per IP", async () => {
-		const mesh = new EdgeMesh({
-			nodoId: "test-node" as NodoId,
-			storageBackend: "mem",
-		});
-		const wsGateway = new MalocaWSGateway(mesh);
-		const clientIp = "10.0.0.1";
-
-		const rateLimitedSpy = vi.fn();
-		wsGateway.addEventListener("rate_limited", rateLimitedSpy);
-
-		// Gateway WS connect allows 10 burst tokens
-		for (let i = 0; i < 10; i++) {
-			const result = await wsGateway.connectWS(`profile-${i}`, clientIp);
-			expect(result.connectionId).toBeDefined();
-		}
-
-		// 11th connection should throw and emit event
-		await expect(wsGateway.connectWS("profile-11", clientIp)).rejects.toThrow(
-			"Rate limit exceeded: 429",
-		);
-		expect(rateLimitedSpy).toHaveBeenCalledTimes(1);
-		expect(rateLimitedSpy.mock.calls[0][0].detail).toEqual({
-			peerId: clientIp,
-			resource: "websocket",
-		});
-	});
-
-	it("should rate limit Auth Login per IP", async () => {
-		const clientIp = "172.16.0.10";
-		authRateLimiter.reset(clientIp);
-
-		const fakeFirma = new Uint8Array(3309).fill(0);
-		const fakePublicKey = new Uint8Array(1760).fill(0);
-
-		// Auth login allows 5 burst tokens.
-		// Note: since fake credentials will fail authentication, loginWithPQC returns null,
-		// but the rate limit check comes BEFORE validation. So first 5 will run and return null,
-		// and the 6th will throw the 429 error.
-		for (let i = 0; i < 5; i++) {
-			const token = await loginWithPQC(
-				fakeFirma,
-				fakePublicKey,
-				undefined,
-				clientIp,
-			);
-			expect(token).toBeNull();
-		}
-
-		await expect(
-			loginWithPQC(fakeFirma, fakePublicKey, undefined, clientIp),
-		).rejects.toThrow("Rate limit exceeded: 429");
 	});
 
 	it("should rate limit Gossip receive per peer", async () => {

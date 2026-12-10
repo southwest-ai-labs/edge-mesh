@@ -3,7 +3,7 @@ import type { MeshManager } from "../mesh/index.js";
 import { canonicalSerialize } from "../protocol/canonical.js";
 import { bytesAHex, hexABytes } from "../protocol/utils.js";
 import type { NodoId, ParPublico } from "../types/index.js";
-import type { Anchor, PolygonBridge } from "../maloca/polygon-bridge.js";
+import type { Anchor, PolygonBridge } from "./types.js";
 
 // ─── EVIDENTIA ─────────────────────────────────────────────────────────────
 

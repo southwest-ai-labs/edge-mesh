@@ -1,7 +1,6 @@
 import type { RoleAssignment } from "../authz/index.js";
 import type { GovernanceSnapshot } from "../governance/merge.js";
 import type { MerkleTree } from "../trust/evidentia.js";
-import type { Perfil as Profile } from "../maloca/perfil.js";
 import { InMemoryStorage, type IStorage } from "../storage/index.js";
 import type {
 	NamespaceCapabilityGrant,
@@ -26,13 +25,29 @@ export interface SnapshotConfig {
 	include: string[]; // Namespaces a incluir
 }
 
+/**
+ * Perfil opaco transportado por el snapshot, emparejado por id.
+ *
+ * Evidencia del desacople: `SnapshotManager` nunca lee ni escribe perfiles
+ * (solo transporta bytes de estado); `EdgeMesh` los escribe unicamente via
+ * `exportCache()` de un perfilador adjunto por duck-typing y los reimporta via
+ * `importCache(...)`, sin inspeccionar ningun campo — el estado completo se
+ * serializa a JSON solo para firmar. Por tanto el core no necesita la forma
+ * concreta del perfil: basta el id que lo empareja con su clave de cache. La
+ * forma real la define el paquete de dominio que adjunta el perfilador.
+ */
+export interface SnapshotProfileEntry {
+	readonly id: string;
+	readonly [key: string]: unknown;
+}
+
 export interface Snapshot {
 	id: string;
 	timestamp: number;
 	state: {
 		grants: [string, Grant][];
 		roleAssignments: [string, RoleAssignment][];
-		profiles: [string, Profile][];
+		profiles: [string, SnapshotProfileEntry][];
 		merkleTree: MerkleTree;
 		governance: GovernanceSnapshot;
 		subscriptions: [string, Subscription][];
