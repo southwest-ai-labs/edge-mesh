@@ -23,22 +23,17 @@ export {
 export type {
 	ChatEventMap,
 	ChatMessage,
-	ExamenEventMap,
 	Mensaje,
 	OfflineMessageQueue,
-	Pregunta,
 	TipoCanal,
 	TipoMensajeChat,
-	TipoPregunta,
 } from "./chat/index.js";
 // ─── CHAT P2P ─────────────────────────────────────────────────────────────
 export {
 	ChatChannel,
-	ExamenCompartido,
 	PersistentOfflineQueue,
 	TIPO_CANAL,
 	TIPO_MENSAJE_CHAT,
-	TIPO_PREGUNTA,
 } from "./chat/index.js";
 export type { EdgeMeshNode } from "./core/node.js";
 export { createEdgeMeshNode, ESTADO_TRANSICIONES } from "./core/node.js";
@@ -168,20 +163,6 @@ export {
 	generarNonce,
 	hexABytes,
 } from "./protocol/utils.js";
-export type {
-	EstadoSalon,
-	SalonConfig,
-	SalonEventMap,
-	SalonInfo,
-	TipoSalon,
-} from "./salones/manager.js";
-// ─── SALONES VIRTUALES ────────────────────────────────────────────────────
-export {
-	ESTADO_SALON,
-	SalonesManager,
-	SalonVirtual,
-	TIPO_SALON,
-} from "./salones/manager.js";
 export type {
 	Snapshot,
 	SnapshotEventMap,

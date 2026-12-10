@@ -2,8 +2,6 @@
 // Canales de chat sincronizados via Yjs para comunicación en vivo entre peers.
 // Soporta mensajes, historial persistente y estados de conexión.
 //
-// Para WorldExams: ExamenCompartido usa Yjs.Array para sincronizar preguntas
-// y respuestas en vivo entre profesor y 50+ estudiantes.
 
 import * as Y from "yjs";
 import type { YjsAdapter } from "../edge-mesh.js";
@@ -38,15 +36,6 @@ export const TIPO_CANAL = {
 
 export type TipoCanal = (typeof TIPO_CANAL)[keyof typeof TIPO_CANAL];
 
-export const TIPO_PREGUNTA = {
-	OPCION_MULTIPLE: "opcion_multiple",
-	VERDADERO_FALSO: "verdadero_falso",
-	RESPUESTA_CORTA: "respuesta_corta",
-	ENSAYO: "ensayo",
-} as const;
-
-export type TipoPregunta = (typeof TIPO_PREGUNTA)[keyof typeof TIPO_PREGUNTA];
-
 // ─── TYPES ────────────────────────────────────────────────────────────────
 
 export interface Mensaje {
@@ -57,15 +46,6 @@ export interface Mensaje {
 	readonly type: TipoMensajeChat;
 	readonly canal: string;
 	readonly metadata?: Readonly<Record<string, unknown>>;
-}
-
-export interface Pregunta {
-	readonly id: string;
-	readonly tipo: TipoPregunta;
-	readonly enunciado: string;
-	readonly opciones?: readonly string[];
-	readonly respuestaCorrecta?: unknown;
-	readonly puntaje: number;
 }
 
 export interface ChatEventMap {
@@ -84,21 +64,6 @@ export interface ChatEventMap {
 		readonly peerId: string;
 		readonly resource: string;
 	}>;
-}
-
-export interface ExamenEventMap {
-	preguntaAgregada: CustomEvent<{ readonly pregunta: Pregunta }>;
-	preguntaCambiada: CustomEvent<{
-		readonly preguntaId: string;
-		readonly cambios: Partial<Pregunta>;
-	}>;
-	respuestaNueva: CustomEvent<{
-		readonly estudianteId: string;
-		readonly preguntaId: string;
-		readonly respuesta: unknown;
-	}>;
-	examenIniciado: CustomEvent<{ readonly examenId: string }>;
-	examenFinalizado: CustomEvent<{ readonly examenId: string }>;
 }
 
 // ─── CHAT CHANNEL ─────────────────────────────────────────────────────────
@@ -375,194 +340,6 @@ export class ChatChannel extends EventTarget {
 	}
 }
 
-// ─── EXAMEN COMPARTIDO ────────────────────────────────────────────────────
-// Para WorldExams: examen compartido via Yjs.Array con sincronización en vivo.
-// Profesor carga preguntas, estudiantes responden, todos ven los cambios.
-
-export class ExamenCompartido extends EventTarget {
-	readonly examenId: string;
-	readonly yjsAdapter: YjsAdapter;
-	private readonly yjsPreguntas: Y.Array<unknown>;
-	private readonly yjsRespuestas: Y.Map<unknown>;
-	private readonly yjsEstado: Y.Map<unknown>;
-	private cachePreguntas: Pregunta[] = [];
-	private cacheRespuestas: Map<string, unknown> = new Map();
-
-	constructor(examenId: string, yjsAdapter: YjsAdapter) {
-		super();
-		this.examenId = examenId;
-		this.yjsAdapter = yjsAdapter;
-
-		const prefijo = `examen:${examenId}`;
-		this.yjsPreguntas = this.yjsAdapter.getArray(`${prefijo}:preguntas`);
-		this.yjsRespuestas = this.yjsAdapter.getMap(`${prefijo}:respuestas`);
-		this.yjsEstado = this.yjsAdapter.getMap(`${prefijo}:estado`);
-
-		this.inicializar();
-	}
-
-	private inicializar(): void {
-		this.yjsPreguntas.observe((_eventos) => {
-			void this.sincronizarPreguntas();
-		});
-
-		this.yjsRespuestas.observe((eventos) => {
-			for (const [clave, _valor] of eventos.changes.keys) {
-				const partes = clave.split(":");
-				if (partes.length === 2) {
-					const [estudianteId, preguntaId] = partes;
-					const respuesta = this.yjsRespuestas.get(clave);
-					this.cacheRespuestas.set(clave, respuesta);
-					this.dispatchEvent(
-						new CustomEvent("respuestaNueva", {
-							detail: { estudianteId, preguntaId, respuesta },
-						}),
-					);
-				}
-			}
-		});
-	}
-
-	private async sincronizarPreguntas(): Promise<void> {
-		const raw = this.yjsPreguntas.toArray();
-		const preguntas = raw.filter((p): p is Pregunta => esPreguntaValida(p));
-
-		const nuevas = preguntas.filter(
-			(p) => !this.cachePreguntas.some((cp) => cp.id === p.id),
-		);
-
-		const cambiadas = preguntas.filter((p) => {
-			const existente = this.cachePreguntas.find((cp) => cp.id === p.id);
-			if (existente === undefined) return false;
-			return JSON.stringify(existente) !== JSON.stringify(p);
-		});
-
-		this.cachePreguntas = preguntas;
-
-		for (const p of nuevas) {
-			this.dispatchEvent(
-				new CustomEvent("preguntaAgregada", { detail: { pregunta: p } }),
-			);
-		}
-
-		for (const p of cambiadas) {
-			this.dispatchEvent(
-				new CustomEvent("preguntaCambiada", {
-					detail: { preguntaId: p.id, cambios: p },
-				}),
-			);
-		}
-	}
-
-	// ─── METODOS PUBLICOS ────────────────────────────────────────────────
-
-	async cargarPreguntas(preguntas: readonly Pregunta[]): Promise<void> {
-		Y.transact(this.yjsAdapter.doc, () => {
-			// Limpiar preguntas existentes
-			const len = this.yjsPreguntas.length;
-			if (len > 0) {
-				this.yjsPreguntas.delete(0, len);
-			}
-			// Cargar nuevas preguntas
-			this.yjsPreguntas.push([...preguntas]);
-		});
-	}
-
-	async agregarPregunta(pregunta: Pregunta): Promise<void> {
-		Y.transact(this.yjsAdapter.doc, () => {
-			this.yjsPreguntas.push([pregunta]);
-		});
-	}
-
-	async actualizarPregunta(
-		preguntaId: string,
-		cambios: Partial<Pregunta>,
-	): Promise<void> {
-		const raw = this.yjsPreguntas.toArray();
-		const idx = raw.findIndex(
-			(p): p is Pregunta => esPreguntaValida(p) && p.id === preguntaId,
-		);
-
-		if (idx === -1) return;
-
-		Y.transact(this.yjsAdapter.doc, () => {
-			// Mezclar pregunta existente con cambios
-			const existente = raw[idx] as Pregunta;
-			const actualizada = { ...existente, ...cambios };
-			this.yjsPreguntas.delete(idx, 1);
-			this.yjsPreguntas.insert(idx, [actualizada]);
-		});
-	}
-
-	async enviarRespuesta(
-		estudianteId: string,
-		preguntaId: string,
-		respuesta: unknown,
-	): Promise<void> {
-		const clave = `${estudianteId}:${preguntaId}`;
-		Y.transact(this.yjsAdapter.doc, () => {
-			this.yjsRespuestas.set(clave, respuesta);
-		});
-	}
-
-	async obtenerRespuestas(): Promise<ReadonlyMap<string, unknown>> {
-		const respuestas = new Map<string, unknown>();
-		for (const [clave, valor] of this.yjsRespuestas) {
-			respuestas.set(clave, valor);
-		}
-		return respuestas;
-	}
-
-	async obtenerRespuestasDeEstudiante(
-		estudianteId: string,
-	): Promise<ReadonlyMap<string, unknown>> {
-		const respuestas = new Map<string, unknown>();
-		for (const [clave, valor] of this.yjsRespuestas) {
-			if (clave.startsWith(`${estudianteId}:`)) {
-				const preguntaId = clave.slice(estudianteId.length + 1);
-				respuestas.set(preguntaId, valor);
-			}
-		}
-		return respuestas;
-	}
-
-	obtenerPreguntas(): readonly Pregunta[] {
-		return [...this.cachePreguntas];
-	}
-
-	async iniciarExamen(): Promise<void> {
-		Y.transact(this.yjsAdapter.doc, () => {
-			this.yjsEstado.set("estado", "iniciado");
-			this.yjsEstado.set("inicioTimestamp", Date.now());
-		});
-		this.dispatchEvent(
-			new CustomEvent("examenIniciado", {
-				detail: { examenId: this.examenId },
-			}),
-		);
-	}
-
-	async finalizarExamen(): Promise<void> {
-		Y.transact(this.yjsAdapter.doc, () => {
-			this.yjsEstado.set("estado", "finalizado");
-			this.yjsEstado.set("finTimestamp", Date.now());
-		});
-		this.dispatchEvent(
-			new CustomEvent("examenFinalizado", {
-				detail: { examenId: this.examenId },
-			}),
-		);
-	}
-
-	async obtenerEstado(): Promise<Record<string, unknown>> {
-		const estado: Record<string, unknown> = {};
-		for (const [clave, valor] of this.yjsEstado) {
-			estado[clave as string] = valor;
-		}
-		return estado;
-	}
-}
-
 // ─── TYPE GUARDS ──────────────────────────────────────────────────────────
 
 function esMensajeValido(valor: unknown): valor is Mensaje {
@@ -574,17 +351,6 @@ function esMensajeValido(valor: unknown): valor is Mensaje {
 		typeof m.text === "string" &&
 		typeof m.timestamp === "number" &&
 		typeof m.type === "string"
-	);
-}
-
-function esPreguntaValida(valor: unknown): valor is Pregunta {
-	if (typeof valor !== "object" || valor === null) return false;
-	const p = valor as Record<string, unknown>;
-	return (
-		typeof p.id === "string" &&
-		typeof p.tipo === "string" &&
-		typeof p.enunciado === "string" &&
-		typeof p.puntaje === "number"
 	);
 }
 
