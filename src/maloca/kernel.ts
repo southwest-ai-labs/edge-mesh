@@ -1,6 +1,6 @@
 import { EdgeMesh } from "../edge-mesh.js";
 import type { EdgeMeshConfig, NodoId } from "../types/index.js";
-import { KarmaManager, type TransaccionKarma } from "./karma.js";
+import { KarmaManager, type TransaccionKarma } from "../trust/karma.js";
 import { MetadataManager } from "./metadata.js";
 import { type Perfil, ProfileManager } from "./perfil.js";
 

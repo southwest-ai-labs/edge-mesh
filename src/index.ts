@@ -80,20 +80,25 @@ export { EventBus, TIPO_EVENTO_MALOCA } from "./maloca/event-bus.js";
 export type {
 	Evidentia,
 	EvidentiaFirmada,
+	Leaf,
+	MerkleMergeResult,
 	Procedencia,
 	VerificacionEvidencia,
-} from "./maloca/evidentia.js";
+} from "./trust/evidentia.js";
 export {
 	canonicalEvidentiaBytes,
 	cuerpoFirmado,
 	EvidentiaManager,
-} from "./maloca/evidentia.js";
-export type { MotivoRechazo } from "./maloca/karma.js";
+	hashLeaf,
+	MerkleTree,
+	mergeMerkleTrees,
+} from "./trust/evidentia.js";
+export type { MotivoRechazo } from "./trust/karma.js";
 export {
 	DELTA_MAX_ABS,
 	FACTOR_DECAY_MIN,
 	KarmaManager,
-} from "./maloca/karma.js";
+} from "./trust/karma.js";
 export { MalocaKernel } from "./maloca/kernel.js";
 export { MetadataManager } from "./maloca/metadata.js";
 export type { Perfil } from "./maloca/perfil.js";
@@ -106,12 +111,11 @@ export type {
 // ─── MALOCA ───────────────────────────────────────────────────────────────
 export { PluginRegistry } from "./maloca/plugin-registry.js";
 export type {
-	Karma,
 	MetadatosCompartidos,
 	PerfilHumano,
 	PerfilServicio,
-	TransaccionKarma,
 } from "./maloca/types.js";
+export type { Karma, TransaccionKarma } from "./trust/types.js";
 export type {
 	EstrategiaFanOut,
 	GossipMessage,

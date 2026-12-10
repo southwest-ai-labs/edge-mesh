@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPostQuantumIdentity, generateKeypair } from "../../src/identity/index.js";
-import { EvidentiaManager } from "../../src/maloca/evidentia.js";
+import { EvidentiaManager } from "../../src/trust/evidentia.js";
 import { PolygonBridgeImpl } from "../../src/maloca/polygon-bridge.js";
 import { MeshManager } from "../../src/mesh/index.js";
 import type { NodoId } from "../../src/types/index.js";

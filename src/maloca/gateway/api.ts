@@ -4,7 +4,7 @@ import type { NodoId } from "../../types/index.js";
 // Solo tipo: el gateway LEE el motor real de karma, nunca lo reimplementa ni lo
 // muta. Importar el tipo no nos acopla a los internos de KarmaManager, solo a su
 // superficie publica (`getScore`).
-import type { KarmaManager } from "../karma.js";
+import type { KarmaManager } from "../../trust/karma.js";
 
 /**
  * Banda de reputacion devuelta junto al score de karma.

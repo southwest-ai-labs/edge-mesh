@@ -7,8 +7,8 @@ import {
 	MerkleTree,
 	mergeMerkleTrees,
 	hashLeaf,
-} from "../../src/maloca/evidentia.js";
-import type { Leaf } from "../../src/maloca/evidentia.js";
+} from "../../src/trust/evidentia.js";
+import type { Leaf } from "../../src/trust/evidentia.js";
 import type { NodoId } from "../../src/types/index.js";
 
 // Mock global crypto for environment where it might be missing

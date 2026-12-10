@@ -13,8 +13,8 @@ import type { EdgeMesh } from "../edge-mesh.js";
 // formato de cable se comprueba estructuralmente mas abajo; toda regla de
 // seguridad (firma, auto-emision, techo de delta, idempotencia) pertenece a
 // KarmaManager y se aplica llamando a su API publica, nunca reimplementandola aqui.
-import type { MotivoRechazo } from "../maloca/karma.js";
-import type { TransaccionKarma } from "../maloca/types.js";
+import type { MotivoRechazo } from "../trust/karma.js";
+import type { TransaccionKarma } from "../trust/types.js";
 import { createEnvelope } from "../protocol/index.js";
 import { generarNonce } from "../protocol/utils.js";
 import { TokenBucketRateLimiter } from "../security/rate-limiter.js";

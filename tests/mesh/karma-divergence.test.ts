@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPostQuantumIdentity, generateKeypair, type PostQuantumIdentity } from '../../src/identity/index.js';
-import { KarmaManager } from '../../src/maloca/karma.js';
-import type { TransaccionKarma } from '../../src/maloca/types.js';
+import { KarmaManager } from '../../src/trust/karma.js';
+import type { TransaccionKarma } from '../../src/trust/types.js';
 import {
 	type DetalleDivergenciaKarma,
 	MAX_DIVERGENCIAS_REGISTRADAS,

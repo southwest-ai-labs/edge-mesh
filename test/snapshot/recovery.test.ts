@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { EdgeMesh } from "../../src/edge-mesh.js";
 import { MalocaKernel } from "../../src/maloca/kernel.js";
-import { MerkleTree } from "../../src/maloca/evidentia.js";
+import { MerkleTree } from "../../src/trust/evidentia.js";
 import { generateKeypair } from "../../src/identity/index.js";
 import type { NodoId } from "../../src/types/index.js";
 import type { Snapshot } from "../../src/snapshot/index.js";

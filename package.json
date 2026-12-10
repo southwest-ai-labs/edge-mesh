@@ -50,6 +50,11 @@
       "import": "./dist/identity/index.js",
       "default": "./dist/identity/index.js"
     },
+    "./trust": {
+      "types": "./dist/trust/index.d.ts",
+      "import": "./dist/trust/index.js",
+      "default": "./dist/trust/index.js"
+    },
     "./types": {
       "types": "./dist/types/index.d.ts",
       "import": "./dist/types/index.js",

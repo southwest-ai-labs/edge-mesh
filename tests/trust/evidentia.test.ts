@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EdgeMesh } from '../../src/edge-mesh.js';
 import { createPostQuantumIdentity, generateKeypair } from '../../src/identity/index.js';
-import { EvidentiaManager } from '../../src/maloca/evidentia.js';
+import { EvidentiaManager } from '../../src/trust/evidentia.js';
 import { MeshManager } from '../../src/mesh/index.js';
 import type { NodoId } from '../../src/types/index.js';
 

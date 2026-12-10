@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPostQuantumIdentity, generateKeypair, TIPO_IDENTIDAD } from '../../src/identity/index.js';
 import { MalocaKernel } from '../../src/maloca/kernel.js';
-import type { TransaccionKarma } from '../../src/maloca/types.js';
+import type { TransaccionKarma } from '../../src/trust/types.js';
 import type { NodoId } from '../../src/types/index.js';
 
 /**

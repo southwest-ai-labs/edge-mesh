@@ -20,7 +20,7 @@ import {
 	identityFromSecret,
 	type PostQuantumIdentity,
 } from "./identity/index.js";
-import { MerkleTree } from "./maloca/evidentia.js";
+import { MerkleTree } from "./trust/evidentia.js";
 import { type GossipMessage, MeshGossip } from "./mesh/index.js";
 import { NamespaceManager } from "./namespaces/index.js";
 import { OpLog } from "./op-log/index.js";
