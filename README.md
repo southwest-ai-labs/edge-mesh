@@ -129,6 +129,15 @@ await owner.revoke(guestId);                                 // signed revocatio
 | `@swal/edge-mesh/web/trust` | Signed **grants** and **revocations** with a delegation budget, a root-anchored `TrustStore` and `can(device, module, level)` |
 | `@swal/edge-mesh/web/oplog` | One append-only, signed, hash-chained log per device, gated by the grants, with quarantine and a catch-up protocol |
 | `@swal/edge-mesh/web/merge` | Deterministic projections of accepted ops: `lwwField`, `eventLog`, `ledger` |
+| `@swal/edge-mesh` (raíz) | Legacy root barrel, generic surface only: `EdgeMesh`, mesh/gossip, identity, protocol, trust, storage, sync, snapshot, presence, authz, governance, chat, security, types |
+| `@swal/edge-mesh/protocol` | Envelopes, ML-DSA signing, canonical bytes, payload encryption (`cifrarPayload`/`abrirPayload`, `GuardiaReplay`, sessions) |
+| `@swal/edge-mesh/identity` | Post-quantum identity (ML-DSA-65 / ML-KEM-768) |
+| `@swal/edge-mesh/types` | Shared types: core `TIPO_MENSAJE` registry, `Envolvente`, `NodoId` (domain packages define their own message-type strings) |
+| `@swal/edge-mesh/transport` | Browser-safe transports: `MemoryTransport`, `PeerJSTransport`, relay config, `ITransport` |
+| `@swal/edge-mesh/transport/node` | Node-only transports: Tor onion transport + relay server |
+| `@swal/edge-mesh/trust` | Generic karma + signed evidence (Merkle): `KarmaManager`, `EvidentiaManager`, `MerkleTree` |
+| `@swal/edge-mesh/node-memory` | Node-only offline-first semantic memory (Xavier store) |
+| `@swal/edge-mesh/gpu-agent` | GPU agent plugin (task queue + CPU fallback) |
 
 Details of each one, and how an app plugs them together: [Browser permissions](#browser-permissions-webtrust-weboplog-webmerge).
 
@@ -178,7 +187,7 @@ Vulnerability reports: [`SECURITY.md`](SECURITY.md) (never a public issue).
 - 🔐 **Granular Authorization** — Logical namespace-based access control (`swalNamespace`) with standard capabilities (`CAPACIDAD_ESTANDAR`).
 - 💾 **Offline-First Storage** — IndexedDB persistence with seamless `InMemoryStorage` fallback for environments without storage access.
 - 🧠 **Node Memory & Xavier Sync** — `node-memory` persistence with SHA-256 deduplication and automatic RAG synchronization with Xavier API endpoints.
-- 🧅 **Tor Onion v3 Transport** — Opt-in onion routing via `TorTransportAdapter` and hidden service proxy tunneling for CGNAT traversal.
+- 🧅 **Tor Onion v3 Transport** — Opt-in onion routing via `TorTransportAdapter` (`@swal/edge-mesh/transport/node`) and hidden service proxy tunneling for CGNAT traversal.
 
 ---
 
@@ -376,7 +385,7 @@ Edge Mesh acts as the fundamental networking and persistence fabric across the S
 
 1. **Powers Xavier Synchronization:** Serves as the transport and persistence layer for `node-memory`, enabling offline agent RAG storage that flushes queued decisions directly to Xavier endpoints (`http://127.0.0.1:8006`).
 2. **SWAL Agent Runner Storage Links:** Used by agent runners to manage decentralized state transitions, share encrypted identity proofs (`IvnProofs`), and exchange market commons data offers (`OffersGossip`).
-3. **Telemetry & Backoffice Integration:** Integrated into `MalocaBackoffice` and `GosBridge` to provide real-time bandwidth metrics, node health status, and continuous topology monitoring.
+3. **Telemetry & Backoffice Integration:** Consumed by `MalocaBackoffice` (@swal/maloca-mesh) and `GosBridge` (@swal/gos-client) to provide real-time bandwidth metrics, node health status, and continuous topology monitoring.
 
 ---
 
@@ -401,7 +410,6 @@ edge-mesh/
 │   ├── sync/                     # CRDT state sync engine
 │   ├── snapshot/                 # Snapshot state persistence and recovery
 │   ├── chat/                     # Generic P2P chat channels & offline queueing
-│   ├── salones/                  # Virtual salon room orchestration
 │   ├── node-memory/              # Agent memory persistence & Xavier sync
 │   ├── mesh/                     # Gossip fan-out mesh manager
 │   └── web/                      # Browser P2P mesh (@swal/edge-mesh/web)

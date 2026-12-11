@@ -1,6 +1,6 @@
 # Consumidores de `@swal/edge-mesh` — qué copia usa cada uno
 
-> Foto 2026-12-10, tras la genericidad (0.2.0 local, sin publicar aún).
+> Foto 2026-12-11, tras la genericidad (0.2.0 local, sin publicar aún).
 > El núcleo es solo mecanismo P2P genérico; el dominio vive en los paquetes
 > destino (`@orionhealth/malla-medica`, `@swal/gos-client`,
 > `@swal/maloca-bridge`, `@swal/maloca-mesh`, `@worldexams/salones-examen`).
@@ -12,7 +12,8 @@
 | `gara-g` (`app-pwa`) | npm `^0.1.1` (publicada) | Rutas profundas de `dist/` (`protocol`, `identity`, `transport/{memory,peerjs,types}`, `types`) vía alias `edge-mesh-dist`. Migración pendiente a los subpaths `./protocol` `./identity` `./types` `./transport` cuando publique 0.2.0 |
 | `worldexams/saberparatodos` | `file:` → core local (interino hasta publicar) | Raíz `EdgeMesh`/`NodoId` + `@worldexams/salones-examen` (`file:`) |
 | `@worldexams/salones-examen` | `file:` → core local | Raíz (`ChatChannel`, `EdgeMesh`, `YjsAdapter`, `generarId`), `./types` |
-| `@swal/gos-client` (GOS) | `file:` → core local | Raíz (`EdgeMesh`, `PresenceManager`), `./types` |
+| `@swal/gos-client` (GOS) | `file:` → core local | Raíz (`EdgeMesh`, `PresenceManager`) |
+| `@swal/gos-client` (copia vendorizada en hosteler-ia) | `file:../cores/gos-client` | Contrato GOS **sin** `mesh-bridge` ni dependencia edge-mesh (snapshot vendorizado previo al traslado) |
 | `@orionhealth/malla-medica` | `file:` → core local | `./identity`, `./types`, `./protocol` |
 | `@swal/maloca-bridge` | `file:` → core local | Raíz (`EdgeMesh`), `./identity`, `./types`, `./transport` (solo mocks en tests) |
 | `@swal/maloca-mesh` | `file:` → core local | Raíz, `./types`, `./identity`, `./trust`, `./protocol`, `./node-memory` |

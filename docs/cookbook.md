@@ -205,8 +205,10 @@ chat.addEventListener("mensaje", (ev: Event) => {
 await chat.enviarMensaje("Hello from Node!");
 ```
 
-## 7. Virtual Rooms (Salones)
+## 7. Virtual Rooms (Salones) — dominio WorldExams
 Orchestrate meeting rooms with participant tracking and shared document maps.
+
+> Fuera del core: se importa desde `@worldexams/salones-examen`; `mesh` es un `EdgeMesh` de `@swal/edge-mesh`.
 
 ```typescript
 import { SalonesManager, TIPO_SALON } from "@worldexams/salones-examen";

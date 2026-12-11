@@ -1,6 +1,6 @@
 # API Reference - @swal/edge-mesh
 
-This document provides a comprehensive API reference for **`edge-mesh`**, covering all public exports from `src/index.ts` and detailing modules like `core`, `identity`, `yjsAdapter`, `presence`, `authz`, `maloca`, `adapters`, and more.
+This document provides a comprehensive API reference for **`edge-mesh`**, covering all public exports from `src/index.ts` and detailing modules like `core`, `identity`, `yjsAdapter`, `presence`, `authz`, `adapters`, and more.
 
 ---
 
@@ -88,7 +88,9 @@ String constant (`"mutation-guard-revert"`) used as transaction origin when reve
 
 ### `TIPO_MENSAJE`
 Standard packet identifiers:
-`SYNC`, `ACK`, `HEARTBEAT`, `HALLAZGO`, `VOTACION`, `SNAPSHOT`, `OP_LOG`, `AUTHZ`, `NAMESPACE`, `GOVERNANCE`, `IDENTITY`, `ERROR`, `CREDENCIAL`, `AVAL`, `REGISTRO`, `PQC_HANDSHAKE`, `KEM_REPLY`, `PQC_ACK`.
+`SYNC`, `ACK`, `HEARTBEAT`, `HALLAZGO`, `VOTACION`, `SNAPSHOT`, `OP_LOG`, `AUTHZ`, `NAMESPACE`, `GOVERNANCE`, `IDENTITY`, `ERROR`, `PQC_HANDSHAKE`, `KEM_REPLY`, `PQC_ACK`, `PEER_LIST_UPDATE`, `GOSSIP`.
+
+> Los tipos de dominio (p. ej. `credencial`/`aval`/`registro` médicos) no están en este registro: cada paquete define los suyos como strings y el core los transporta sin conocerlos; la recepción exige registro explícito del tipo en la app anfitriona.
 
 ### `ESTADO_NODO`
 Active states: `offline`, `conectando`, `online`, `suspendido`, `reconectando`, `eliminado`.
@@ -163,6 +165,8 @@ Filters duplicates within a sliding time window.
 ## 5. Transport Engines
 
 ### Tor SOCKS proxy
+> Import: `@swal/edge-mesh/transport/node` only (node-only barrel); never from root or `./transport` (browser-safe).
+
 The Tor transport requires a Tor SOCKS proxy on `127.0.0.1:9050` to function.
 
 New options available for `TorTransportAdapterOptions` to verify SOCKS proxy availability:
@@ -331,7 +335,7 @@ Periodically serializes complete document states.
 ### `createNodeMemory(options)` — subpath `./node-memory`
 > Node-only (arrastra `node:crypto`): se importa desde `@swal/edge-mesh/node-memory`, no desde la raiz.
 Creates a secure offline-first node memory adapter that logs Yjs CRDT mutations, performs SHA-256 content deduplication, and schedules syncing with Xavier's agent store.
-- **Options**: `NodeMemoryOptions` (`appId`, `instanceId`, `storage`, `edgeMesh`, `xavierApiUrl`).
+- **Options**: `NodeMemoryOptions` (`appId`, `instanceId`, `xavierUrl?`, `xavierToken?`, `ttlMs?`, `mesh?`).
 
 ---
 
@@ -339,7 +343,9 @@ Creates a secure offline-first node memory adapter that logs Yjs CRDT mutations,
 
 > El dominio Maloca (kernel, backoffice, gateway, perfiles, event-bus, polygon-bridge) vive en la app Maloca: `@swal/maloca-mesh` y `@swal/maloca-bridge` (apps/maloca/packages/). Del antiguo bloque quedan en el core, como mecanismos genericos, `KarmaManager` y la evidencia firmada `EvidentiaManager`/`MerkleTree` (subpath `./trust`, secciones de confianza), sin nombres de dominio en su superficie.
 
-## 18. Domain Adapters
+## 18. Domain Adapters — MOVIDO
+
+> Estos adapters son dominio Maloca y viven en `@swal/maloca-bridge` (apps/maloca/packages/maloca-bridge).
 
 ### `LLMRouterAdapter` (Maloca Xavier)
 Routes prompts to LLM nodes in the mesh. Selects the healthiest node matching the capability profile with the lowest active latency.
@@ -347,7 +353,7 @@ Routes prompts to LLM nodes in the mesh. Selects the healthiest node matching th
 ### `ContractBridge` (Maloca VeedurIA)
 Synchronizes bidding contracts, candidate lists, and public trust scores over Yjs maps prefixed with `veeduria:`.
 
-### `CitasDistribuidas` (Maloca Salud)
+### `CitaMeshAdapter` (Maloca Salud)
 Schedules medical consultations offline, resolving reservation double-booking conflicts deterministically.
 
 ---
