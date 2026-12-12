@@ -1,6 +1,8 @@
 # AGENTS.md — SWAL Agent Instructions for Edge Mesh
 
-This document specifies developer and AI agent instructions for the `@swal/edge-mesh` repository within the SouthWest AI Labs (SWAL) ecosystem.
+Antes de trabajar, lee `../../AGENTS.md` (fuente única de verdad para Xavier PRE/POST, protocolo de delegación con contrato de 4 líneas, corte a 25 min, evidencia cruda y revisión adversarial).
+
+This document specifies developer and AI agent instructions for the `@swal/edge-mesh` repository (Ring 0 core) within the SouthWest AI Labs (SWAL) ecosystem. Keep stable; modify only when required by the Commercial Quartet (`worldexams` / `saberparatodos.space` Campus #1, `hosteler-ia`, `shelf`, `gara-g`) or ecosystem security/protocol fixes.
 
 ---
 
@@ -17,19 +19,26 @@ This document specifies developer and AI agent instructions for the `@swal/edge-
 ├── src/
 │   ├── index.ts               # Canonical public entry point (re-exports core modules)
 │   ├── edge-mesh.ts           # Primary EdgeMesh orchestrator class & YjsAdapter
-│   ├── core/                  # Node lifecycle and state machine
-│   ├── identity/              # Post-Quantum Identity (ML-DSA-65 & ML-KEM-768)
-│   ├── transport/             # WebRTC / PeerJS P2P transport & RelayServer
-│   ├── mesh/                  # Gossip sub-overlay & namespace routing
-│   ├── sync/                  # CRDT Sync Engine (Yjs + OpLog)
-│   ├── node-memory/           # Offline-first agent memory & Xavier synchronization
-│   ├── namespaces/            # SWAL namespace parsing, IVN proofs, offers gossip
-│   ├── governance/            # Authority election, voting, failover
-│   ├── presence/              # Post-quantum signed heartbeats & peer health
+│   ├── adapters/              # External integrations (e.g. gpu-agent)
 │   ├── authz/                 # Granular capability-based namespace authorization
-│   ├── storage/               # IndexedDB / InMemory persistence abstraction
+│   ├── chat/                  # Peer messaging primitives
+│   ├── core/                  # Node lifecycle and state machine
+│   ├── governance/            # Authority election, voting, failover
+│   ├── identity/              # Post-Quantum Identity (ML-DSA-65 & ML-KEM-768)
+│   ├── mesh/                  # Gossip sub-overlay & namespace routing
+│   ├── namespaces/            # SWAL namespace parsing, IVN proofs, offers gossip
+│   ├── node-memory/           # Offline-first agent memory & Xavier synchronization
 │   ├── op-log/                # Append-only operation log
-│   └── maloca/                # MalocaBackoffice, Kernel, Profile, Karma, Polygon Bridge
+│   ├── presence/              # Post-quantum signed heartbeats & peer health
+│   ├── protocol/              # Wire protocol definitions
+│   ├── security/              # Security guards and validation
+│   ├── snapshot/              # State snapshots
+│   ├── storage/               # IndexedDB / InMemory persistence abstraction
+│   ├── sync/                  # CRDT Sync Engine (Yjs + OpLog)
+│   ├── transport/             # WebRTC / PeerJS / Node P2P transport
+│   ├── trust/                 # Peer trust verification
+│   ├── types/                 # Shared TypeScript types
+│   └── web/                   # Browser/web entrypoints (`./web`, `./web/trust`, `./web/oplog`, `./web/merge`)
 ├── packages/
 │   └── edge-mesh-react/       # React bindings (Provider, useEdgeMesh, useCollection)
 ├── docs/                      # SWAL documentation, ADRs, and SRS specifications
@@ -51,5 +60,5 @@ This document specifies developer and AI agent instructions for the `@swal/edge-
 1. **Monorepo Architecture:** `@swal/edge-mesh` is the Single Source of Truth (SSOT). Do not create duplicate files in consumer projects.
 2. **Post-Quantum Cryptography:** All identity signatures use ML-DSA-65 (`@noble/post-quantum`). Key exchanges use ML-KEM-768. Do not replace or fall back to legacy RSA or unhashed signatures for security payloads.
 3. **Storage & Persistence:** Always use the `IStorage` interface (`StorageManager`, `IndexedDBStorage`, `InMemoryStorage`). Remember `put(key, val)` is an alias for `set(key, val)`.
-4. **Testing Policy:** Run `npm test` before committing. Ensure new features are accompanied by corresponding unit/integration tests in `tests/`.
-5. **Pre-Commit Routine:** Always perform verification, pre-commit instructions, and code checks before issuing final submission tool calls.
+4. **Testing & Verification Policy:** Run `pnpm run check` (`tsc --noEmit`), `pnpm run lint` (Biome), `pnpm test` (`node tests/run-tests.js`), and `pnpm run build` before committing; for packaging changes also run `pnpm run pack:smoke` and `pnpm run test:pack`. Ensure new features/fixes include tests in `tests/`.
+5. **Pre-Commit Routine:** Follow GitCore v4.0.0 (`gitcore audit`) and paste the raw last 20 lines of test output per `../../AGENTS.md`.
