@@ -182,6 +182,22 @@ export type {
 // ─── SYNC ─────────────────────────────────────────────────────────────────
 export { SyncEngine } from "./sync/engine.js";
 export { MemoryTransport } from "./transport/memory.js";
+export type { PaddedWireShare } from "./transport/multipath-dispersal.js";
+export {
+	reconstructMultipathShares,
+	splitMultipathShares,
+} from "./transport/multipath-dispersal.js";
+export type {
+	MultipathTransportKind,
+	RouteDispatchResult,
+	RouterConfig,
+	RouteTransportAdapter,
+	RoutingMode,
+} from "./transport/multipath-router.js";
+export {
+	MultipathTransportRouter,
+	PrivacyPolicyViolationError,
+} from "./transport/multipath-router.js";
 export type {
 	PeerJSTransportOptions,
 	TransportEventMap,

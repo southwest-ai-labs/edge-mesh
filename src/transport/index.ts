@@ -7,6 +7,9 @@
 // subpath `./transport` — el defecto exacto que obligaba a gara-g a importar
 // por rutas de dist/.
 export * from "./memory.js";
+// Multi-transporte anti-correlacion (Fase 2): puro, solo globalThis.crypto.
+export * from "./multipath-dispersal.js";
+export * from "./multipath-router.js";
 export * from "./peerjs.js";
 export * from "./relay-config.js";
 export * from "./types.js";
