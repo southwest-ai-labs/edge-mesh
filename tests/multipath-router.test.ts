@@ -10,6 +10,7 @@ import {
   MultipathTransportRouter,
   PrivacyPolicyViolationError,
   type RouteTransportAdapter,
+  type RoutingMode,
 } from "../src/transport/multipath-router.js";
 
 function makeMockAdapter(
@@ -103,6 +104,117 @@ describe("GF(256) SplitMultipath Dispersal & Anti-Correlation Router", () => {
     // Receiver reconstructs exact sealed pack from the 2 surviving routes
     const restored = reconstructMultipathShares(received);
     expect(new TextDecoder().decode(restored)).toBe("xavier-encrypted-vector-batch-epoch-42");
+  });
+
+  it("spreads split_multipath shares across protocol kinds instead of taking the first N adapters", async () => {
+    const httpsA: PaddedWireShare[] = [];
+    const httpsB: PaddedWireShare[] = [];
+    const tor: PaddedWireShare[] = [];
+    const router = new MultipathTransportRouter([
+      makeMockAdapter("https-a", "https_relay", { sink: httpsA }),
+      makeMockAdapter("https-b", "https_relay", { sink: httpsB }),
+      makeMockAdapter("tor-v3", "tor_onion_v3", { sink: tor }),
+    ]);
+
+    const payload = new TextEncoder().encode("spread-across-protocol-kinds");
+    const res = await router.dispatchSealedPack("peer-dest", payload, {
+      type: "split_multipath",
+      thresholdK: 2,
+      totalSharesN: 2,
+    });
+
+    expect(res.deliveredVia).toHaveLength(2);
+    expect(res.deliveredVia).toContain("tor-v3");
+    expect(res.deliveredVia.filter((id) => id.startsWith("https-"))).toHaveLength(1);
+    expect(httpsA.length + httpsB.length).toBe(1);
+    expect(tor).toHaveLength(1);
+    const restored = reconstructMultipathShares([...httpsA, ...httpsB, ...tor]);
+    expect(new TextDecoder().decode(restored)).toBe("spread-across-protocol-kinds");
+  });
+
+  it("spreads shares so no protocol gets k shares when distinct kinds can avoid it", async () => {
+    const received: PaddedWireShare[] = [];
+    const router = new MultipathTransportRouter([
+      makeMockAdapter("https-a", "https_relay", { sink: received }),
+      makeMockAdapter("tor-v3", "tor_onion_v3", { sink: received }),
+      makeMockAdapter("local-q", "local_offline_queue", { sink: received }),
+      makeMockAdapter("p2p-mesh", "p2p_edge_mesh", { sink: received }),
+    ]);
+
+    const res = await router.dispatchSealedPack("peer-dest", new Uint8Array([4, 5, 6]), {
+      type: "split_multipath",
+      thresholdK: 2,
+      totalSharesN: 4,
+    });
+
+    expect(res.deliveredVia).toHaveLength(4);
+    expect(new Set(res.deliveredVia).size).toBe(4);
+    expect(received).toHaveLength(4);
+  });
+
+  it("rejects split_multipath when ceil(N/2) per protocol is impossible (fail-closed)", async () => {
+    const sent: PaddedWireShare[] = [];
+    const router = new MultipathTransportRouter([
+      makeMockAdapter("https-only", "https_relay", { sink: sent }),
+      makeMockAdapter("tor-1", "tor_onion_v3", { sink: sent }),
+      makeMockAdapter("tor-2", "tor_onion_v3", { sink: sent }),
+      makeMockAdapter("tor-3", "tor_onion_v3", { sink: sent }),
+    ]);
+
+    await expect(
+      router.dispatchSealedPack("peer-dest", new Uint8Array([1, 2, 3]), {
+        type: "split_multipath",
+        thresholdK: 2,
+        totalSharesN: 4,
+      }),
+    ).rejects.toBeInstanceOf(PrivacyPolicyViolationError);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("rejects unknown routing modes without dispatching anything (fail-closed)", async () => {
+    const sent: PaddedWireShare[] = [];
+    const router = new MultipathTransportRouter([
+      makeMockAdapter("https-cf", "https_relay", { sink: sent }),
+      makeMockAdapter("tor-v3", "tor_onion_v3", { sink: sent }),
+    ]);
+
+    await expect(
+      router.dispatchSealedPack(
+        "peer-x",
+        new Uint8Array([1, 2, 3]),
+        { type: "bogus" } as unknown as RoutingMode,
+      ),
+    ).rejects.toBeInstanceOf(PrivacyPolicyViolationError);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("stealth_only positively allowlists Tor/local queue and rejects any other kind", async () => {
+    const torSink: PaddedWireShare[] = [];
+    const queueSink: PaddedWireShare[] = [];
+    const router = new MultipathTransportRouter([
+      makeMockAdapter("tor-v3", "tor_onion_v3", { sink: torSink }),
+      makeMockAdapter("local-q", "local_offline_queue", { sink: queueSink }),
+      makeMockAdapter(
+        "bogus-transport",
+        "bogus_transport" as RouteTransportAdapter["kind"],
+      ),
+    ]);
+
+    await expect(
+      router.dispatchSealedPack("peer-x", new Uint8Array([1]), {
+        type: "stealth_only",
+      }),
+    ).rejects.toBeInstanceOf(PrivacyPolicyViolationError);
+    expect(torSink).toHaveLength(0);
+    expect(queueSink).toHaveLength(0);
+
+    expect(router.setAdapterEnabled("bogus-transport", false)).toBe(true);
+    const res = await router.dispatchSealedPack("peer-x", new Uint8Array([1, 2, 3]), {
+      type: "stealth_only",
+    });
+    expect(["tor-v3", "local-q"]).toContain(res.deliveredVia[0]);
+    expect(res.deliveredVia).toHaveLength(1);
+    expect(torSink.length + queueSink.length).toBe(1);
   });
 
   it("fails over cleanly in ordered_fallback and trips circuit breaker", async () => {

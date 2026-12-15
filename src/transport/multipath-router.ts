@@ -57,13 +57,16 @@ export class PrivacyPolicyViolationError extends Error {
 	}
 }
 
+/** Positive allowlist of privacy-preserving transports for stealth_only mode. */
+export const STEALTH_ALLOWED_KINDS: ReadonlySet<MultipathTransportKind> =
+	new Set<MultipathTransportKind>(["tor_onion_v3", "local_offline_queue"]);
+
+export function isStealthTransportKind(kind: MultipathTransportKind): boolean {
+	return STEALTH_ALLOWED_KINDS.has(kind);
+}
+
 export function exposesClearnetIp(kind: MultipathTransportKind): boolean {
-	return (
-		kind === "p2p_edge_mesh" ||
-		kind === "https_relay" ||
-		kind === "cloudflare_byo_r2" ||
-		kind === "cpanel_byo_http"
-	);
+	return !isStealthTransportKind(kind);
 }
 
 interface AdapterSlot {
@@ -138,18 +141,32 @@ export class MultipathTransportRouter {
 		mode: RoutingMode,
 		nowMs = Date.now(),
 	): Promise<RouteDispatchResult> {
-		if (mode.type === "stealth_only") {
-			return this.dispatchStealthOnly(destination, sealedPackBytes, nowMs);
+		switch (mode.type) {
+			case "stealth_only":
+				return this.dispatchStealthOnly(destination, sealedPackBytes, nowMs);
+			case "split_multipath":
+				return this.dispatchSplitMultipath(
+					destination,
+					sealedPackBytes,
+					mode,
+					nowMs,
+				);
+			case "ordered_fallback":
+				return this.dispatchOrderedFallback(
+					destination,
+					sealedPackBytes,
+					nowMs,
+				);
+			default: {
+				const exhaustiveCheck: never = mode;
+				const unknownMode = exhaustiveCheck as { readonly type?: unknown };
+				const unknownType = String(unknownMode.type ?? "unknown");
+				throw new PrivacyPolicyViolationError(
+					unknownType,
+					`Unknown routing mode '${unknownType}' rejected (fail-closed)`,
+				);
+			}
 		}
-		if (mode.type === "split_multipath") {
-			return this.dispatchSplitMultipath(
-				destination,
-				sealedPackBytes,
-				mode,
-				nowMs,
-			);
-		}
-		return this.dispatchOrderedFallback(destination, sealedPackBytes, nowMs);
 	}
 
 	private async dispatchOrderedFallback(
@@ -201,17 +218,20 @@ export class MultipathTransportRouter {
 		nowMs: number,
 	): Promise<RouteDispatchResult> {
 		const enabled = this.slots.filter((s) => s.enabled);
-		const clearnetViolation = enabled.find((s) =>
-			exposesClearnetIp(s.adapter.kind),
+		const clearnetViolation = enabled.find(
+			(s) => !isStealthTransportKind(s.adapter.kind),
 		);
 		if (clearnetViolation) {
 			throw new PrivacyPolicyViolationError(
 				"stealth_only",
-				`Clearnet adapter '${clearnetViolation.adapter.adapterId}' (${clearnetViolation.adapter.kind}) must be disconnected in stealth_only mode`,
+				`Non-stealth adapter '${clearnetViolation.adapter.adapterId}' (${clearnetViolation.adapter.kind}) must be disconnected in stealth_only mode`,
 			);
 		}
 
-		const stealthSlots = enabled.filter((s) => s.circuitOpenUntilMs <= nowMs);
+		const stealthSlots = enabled.filter(
+			(s) =>
+				isStealthTransportKind(s.adapter.kind) && s.circuitOpenUntilMs <= nowMs,
+		);
 		if (stealthSlots.length === 0) {
 			throw new PrivacyPolicyViolationError(
 				"stealth_only",
@@ -292,13 +312,15 @@ export class MultipathTransportRouter {
 			);
 		}
 
+		const selected = this.selectSpreadSlots(active, mode.totalSharesN);
+
 		const deliveredVia: string[] = [];
 		const failures: Array<{ adapterId: string; reason: string }> = [];
 		const maxJitter = mode.maxJitterMs ?? 0;
 
 		await Promise.all(
 			shares.map(async (share, idx) => {
-				const slot = active[idx]!;
+				const slot = selected[idx]!;
 				if (maxJitter > 0 && idx > 0) {
 					const jitterMs = Math.floor(Math.random() * maxJitter);
 					await this.sleepFn(jitterMs);
@@ -329,6 +351,81 @@ export class MultipathTransportRouter {
 			degraded: deliveredVia.length < mode.totalSharesN,
 			failures,
 		};
+	}
+
+	/**
+	 * Selects exactly totalSharesN adapters, spread round-robin across transport
+	 * kinds in first-seen order. Documented anti-correlation invariant:
+	 *   - the selected set spans at least 2 distinct kinds, and
+	 *   - no single kind carries more than ceil(totalSharesN / 2) shares.
+	 * Fail-closed: if adapter capacities make either invariant impossible, throw
+	 * instead of silently concentrating shares on one protocol.
+	 */
+	private selectSpreadSlots(
+		active: readonly AdapterSlot[],
+		totalSharesN: number,
+	): AdapterSlot[] {
+		const groupsByKind = new Map<MultipathTransportKind, AdapterSlot[]>();
+		const groups: AdapterSlot[][] = [];
+		for (const slot of active) {
+			const kind = slot.adapter.kind;
+			let group = groupsByKind.get(kind);
+			if (!group) {
+				group = [];
+				groupsByKind.set(kind, group);
+				groups.push(group);
+			}
+			group.push(slot);
+		}
+
+		const cursors = groups.map(() => 0);
+		const selected: AdapterSlot[] = [];
+		let progressed = true;
+		while (selected.length < totalSharesN && progressed) {
+			progressed = false;
+			for (
+				let g = 0;
+				g < groups.length && selected.length < totalSharesN;
+				g++
+			) {
+				const group = groups[g]!;
+				const cursor = cursors[g]!;
+				if (cursor < group.length) {
+					selected.push(group[cursor]!);
+					cursors[g] = cursor + 1;
+					progressed = true;
+				}
+			}
+		}
+
+		if (selected.length < totalSharesN) {
+			throw new PrivacyPolicyViolationError(
+				"split_multipath",
+				`Need ${totalSharesN} active adapters spread across transport kinds, selected ${selected.length}`,
+			);
+		}
+
+		const counts = new Map<MultipathTransportKind, number>();
+		for (const slot of selected) {
+			const kind = slot.adapter.kind;
+			counts.set(kind, (counts.get(kind) ?? 0) + 1);
+		}
+		if (counts.size < 2) {
+			throw new PrivacyPolicyViolationError(
+				"split_multipath",
+				"SplitMultipath selected adapters must span at least 2 distinct transport protocols",
+			);
+		}
+		const maxPerKind = Math.ceil(totalSharesN / 2);
+		for (const [kind, count] of counts) {
+			if (count > maxPerKind) {
+				throw new PrivacyPolicyViolationError(
+					"split_multipath",
+					`Protocol '${kind}' would carry ${count}/${totalSharesN} shares (max ${maxPerKind} per protocol); cannot avoid concentrating shares`,
+				);
+			}
+		}
+		return selected;
 	}
 
 	private recordFailure(slot: AdapterSlot, nowMs: number): void {
