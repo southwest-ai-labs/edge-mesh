@@ -20,7 +20,6 @@ import {
 	identityFromSecret,
 	type PostQuantumIdentity,
 } from "./identity/index.js";
-import { MerkleTree } from "./trust/evidentia.js";
 import { type GossipMessage, MeshGossip } from "./mesh/index.js";
 import { NamespaceManager } from "./namespaces/index.js";
 import { OpLog } from "./op-log/index.js";
@@ -37,9 +36,9 @@ import { bytesAHex, hexABytes } from "./protocol/utils.js";
 import {
 	createSnapshotManager,
 	type Snapshot,
-	type SnapshotProfileEntry,
 	type SnapshotConfig,
 	type SnapshotManager,
+	type SnapshotProfileEntry,
 	type Subscription,
 } from "./snapshot/index.js";
 import { InMemoryStorage, StorageManager } from "./storage/index.js";
@@ -54,6 +53,7 @@ import {
 	PqcHandshake,
 } from "./transport/pqc-handshake.js";
 import type { ITransport } from "./transport/types.js";
+import { MerkleTree } from "./trust/evidentia.js";
 import type {
 	EdgeMeshConfig,
 	EdgeMeshEventMap,
@@ -322,7 +322,8 @@ export class EdgeMesh {
 	/** Tipos de mensaje de dominio registrados por la app anfitriona (`registrarTipoMensaje`). */
 	readonly tiposExtensibles: Set<string> = new Set();
 	/** Adaptadores de caché restaurable por docId, registrados por la app (`registrarAdaptadorCache`). */
-	readonly adaptadoresCache: Map<string, AdaptadorCacheRestauracion> = new Map();
+	readonly adaptadoresCache: Map<string, AdaptadorCacheRestauracion> =
+		new Map();
 	readonly pqcHandshake: PqcHandshake;
 	readonly meshGossip: MeshGossip;
 
@@ -840,7 +841,10 @@ export class EdgeMesh {
 	}
 
 	/** Registra (o reemplaza) el adaptador de restauración de un docId de dominio. */
-	registrarAdaptadorCache(docId: string, adaptador: AdaptadorCacheRestauracion): void {
+	registrarAdaptadorCache(
+		docId: string,
+		adaptador: AdaptadorCacheRestauracion,
+	): void {
 		this.adaptadoresCache.set(docId, adaptador);
 	}
 
@@ -1365,7 +1369,10 @@ export class EdgeMesh {
 			let profiles: [string, SnapshotProfileEntry][] = [];
 			for (const adaptador of this.adaptadoresCache.values()) {
 				if (adaptador.exportarEstadoCache) {
-					const exportadas = (await adaptador.exportarEstadoCache()) as [string, SnapshotProfileEntry][];
+					const exportadas = (await adaptador.exportarEstadoCache()) as [
+						string,
+						SnapshotProfileEntry,
+					][];
 					profiles = [...profiles, ...exportadas];
 				}
 			}

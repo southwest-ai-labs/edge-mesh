@@ -59,35 +59,6 @@ export {
 	TIPO_IDENTIDAD,
 } from "./identity/index.js";
 export type {
-	Evidentia,
-	EvidentiaFirmada,
-	Leaf,
-	MerkleMergeResult,
-	Procedencia,
-	VerificacionEvidencia,
-} from "./trust/evidentia.js";
-export {
-	canonicalEvidentiaBytes,
-	cuerpoFirmado,
-	EvidentiaManager,
-	hashLeaf,
-	MerkleTree,
-	mergeMerkleTrees,
-} from "./trust/evidentia.js";
-export type { MotivoRechazo } from "./trust/karma.js";
-export {
-	DELTA_MAX_ABS,
-	FACTOR_DECAY_MIN,
-	KarmaManager,
-} from "./trust/karma.js";
-export type {
-	Anchor,
-	Karma,
-	PolygonBridge,
-	PolygonBridgeConfig,
-	TransaccionKarma,
-} from "./trust/types.js";
-export type {
 	EstrategiaFanOut,
 	GossipMessage,
 	MeshConfig,
@@ -129,8 +100,7 @@ export {
 } from "./presence/peer-health.js";
 // ─── PROTOCOL ─────────────────────────────────────────────────────────────
 export { canonicalStringify } from "./protocol/canonical.js";
-export type { DeduplicatorConfig } from "./protocol/index.js";
-export type { SesionCifrada } from "./protocol/index.js";
+export type { DeduplicatorConfig, SesionCifrada } from "./protocol/index.js";
 export {
 	abrirPayload,
 	aceptarSesionCifrada,
@@ -152,6 +122,9 @@ export {
 	generarNonce,
 	hexABytes,
 } from "./protocol/utils.js";
+// ─── SECURITY ─────────────────────────────────────────────────────────────
+export type { RateLimiterConfig } from "./security/rate-limiter.js";
+export { TokenBucketRateLimiter } from "./security/rate-limiter.js";
 export type {
 	Snapshot,
 	SnapshotEventMap,
@@ -182,6 +155,22 @@ export type {
 // ─── SYNC ─────────────────────────────────────────────────────────────────
 export { SyncEngine } from "./sync/engine.js";
 export { MemoryTransport } from "./transport/memory.js";
+export type { PaddedWireShare } from "./transport/multipath-dispersal.js";
+export {
+	reconstructMultipathShares,
+	splitMultipathShares,
+} from "./transport/multipath-dispersal.js";
+export type {
+	MultipathTransportKind,
+	RouteDispatchResult,
+	RouterConfig,
+	RouteTransportAdapter,
+	RoutingMode,
+} from "./transport/multipath-router.js";
+export {
+	MultipathTransportRouter,
+	PrivacyPolicyViolationError,
+} from "./transport/multipath-router.js";
 export type {
 	PeerJSTransportOptions,
 	TransportEventMap,
@@ -195,8 +184,34 @@ export {
 } from "./transport/relay-config.js";
 // ─── TRANSPORT ────────────────────────────────────────────────────────────
 export type { ITransport } from "./transport/types.js";
-// ─── SECURITY ─────────────────────────────────────────────────────────────
-export type { RateLimiterConfig } from "./security/rate-limiter.js";
-export { TokenBucketRateLimiter } from "./security/rate-limiter.js";
+export type {
+	Evidentia,
+	EvidentiaFirmada,
+	Leaf,
+	MerkleMergeResult,
+	Procedencia,
+	VerificacionEvidencia,
+} from "./trust/evidentia.js";
+export {
+	canonicalEvidentiaBytes,
+	cuerpoFirmado,
+	EvidentiaManager,
+	hashLeaf,
+	MerkleTree,
+	mergeMerkleTrees,
+} from "./trust/evidentia.js";
+export type { MotivoRechazo } from "./trust/karma.js";
+export {
+	DELTA_MAX_ABS,
+	FACTOR_DECAY_MIN,
+	KarmaManager,
+} from "./trust/karma.js";
+export type {
+	Anchor,
+	Karma,
+	PolygonBridge,
+	PolygonBridgeConfig,
+	TransaccionKarma,
+} from "./trust/types.js";
 // ─── TYPES ────────────────────────────────────────────────────────────────
 export * from "./types/index.js";

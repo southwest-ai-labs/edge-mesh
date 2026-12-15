@@ -9,15 +9,15 @@
 // se hace via el broker PeerJS.
 
 import type { EdgeMesh } from "../edge-mesh.js";
+import { createEnvelope } from "../protocol/index.js";
+import { generarNonce } from "../protocol/utils.js";
+import { TokenBucketRateLimiter } from "../security/rate-limiter.js";
 // Solo tipo: MeshManager no debe arrastrar karma.ts a su grafo de runtime. El
 // formato de cable se comprueba estructuralmente mas abajo; toda regla de
 // seguridad (firma, auto-emision, techo de delta, idempotencia) pertenece a
 // KarmaManager y se aplica llamando a su API publica, nunca reimplementandola aqui.
 import type { MotivoRechazo } from "../trust/karma.js";
 import type { TransaccionKarma } from "../trust/types.js";
-import { createEnvelope } from "../protocol/index.js";
-import { generarNonce } from "../protocol/utils.js";
-import { TokenBucketRateLimiter } from "../security/rate-limiter.js";
 import type { Envolvente, NodoId, ParPublico } from "../types/index.js";
 import { TIPO_MENSAJE } from "../types/index.js";
 
