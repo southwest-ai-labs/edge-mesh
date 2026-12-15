@@ -312,7 +312,11 @@ export class MultipathTransportRouter {
 			);
 		}
 
-		const selected = this.selectSpreadSlots(active, mode.totalSharesN);
+		const selected = this.selectSpreadSlots(
+			active,
+			mode.totalSharesN,
+			mode.thresholdK,
+		);
 
 		const deliveredVia: string[] = [];
 		const failures: Array<{ adapterId: string; reason: string }> = [];
@@ -357,13 +361,15 @@ export class MultipathTransportRouter {
 	 * Selects exactly totalSharesN adapters, spread round-robin across transport
 	 * kinds in first-seen order. Documented anti-correlation invariant:
 	 *   - the selected set spans at least 2 distinct kinds, and
-	 *   - no single kind carries more than ceil(totalSharesN / 2) shares.
+	 *   - no single kind carries K or more shares (max K-1 per kind), so
+	 *     compromising one transport protocol never reconstructs the pack.
 	 * Fail-closed: if adapter capacities make either invariant impossible, throw
 	 * instead of silently concentrating shares on one protocol.
 	 */
 	private selectSpreadSlots(
 		active: readonly AdapterSlot[],
 		totalSharesN: number,
+		thresholdK: number,
 	): AdapterSlot[] {
 		const groupsByKind = new Map<MultipathTransportKind, AdapterSlot[]>();
 		const groups: AdapterSlot[][] = [];
@@ -416,12 +422,14 @@ export class MultipathTransportRouter {
 				"SplitMultipath selected adapters must span at least 2 distinct transport protocols",
 			);
 		}
-		const maxPerKind = Math.ceil(totalSharesN / 2);
+		// Threshold concentration: K shares over one protocol would let an
+		// attacker who compromises that protocol reconstruct the pack.
+		const maxPerKind = thresholdK - 1;
 		for (const [kind, count] of counts) {
 			if (count > maxPerKind) {
 				throw new PrivacyPolicyViolationError(
 					"split_multipath",
-					`Protocol '${kind}' would carry ${count}/${totalSharesN} shares (max ${maxPerKind} per protocol); cannot avoid concentrating shares`,
+					`Protocol '${kind}' would carry ${count}/${totalSharesN} shares (max ${maxPerKind}=K-1 per protocol for k=${thresholdK}); cannot avoid threshold concentration`,
 				);
 			}
 		}

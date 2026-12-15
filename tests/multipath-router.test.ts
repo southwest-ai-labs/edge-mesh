@@ -152,7 +152,7 @@ describe("GF(256) SplitMultipath Dispersal & Anti-Correlation Router", () => {
     expect(received).toHaveLength(4);
   });
 
-  it("rejects split_multipath when ceil(N/2) per protocol is impossible (fail-closed)", async () => {
+  it("rejects split_multipath when K-1 shares per protocol is impossible (fail-closed)", async () => {
     const sent: PaddedWireShare[] = [];
     const router = new MultipathTransportRouter([
       makeMockAdapter("https-only", "https_relay", { sink: sent }),
@@ -169,6 +169,56 @@ describe("GF(256) SplitMultipath Dispersal & Anti-Correlation Router", () => {
       }),
     ).rejects.toBeInstanceOf(PrivacyPolicyViolationError);
     expect(sent).toHaveLength(0);
+  });
+
+  it("rejects k=2/n=3 when only 2 transport kinds are available (a kind would carry K shares)", async () => {
+    const sent: PaddedWireShare[] = [];
+    const router = new MultipathTransportRouter([
+      makeMockAdapter("https-a", "https_relay", { sink: sent }),
+      makeMockAdapter("https-b", "https_relay", { sink: sent }),
+      makeMockAdapter("tor-v3", "tor_onion_v3", { sink: sent }),
+    ]);
+
+    await expect(
+      router.dispatchSealedPack("peer-dest", new Uint8Array([1, 2, 3]), {
+        type: "split_multipath",
+        thresholdK: 2,
+        totalSharesN: 3,
+      }),
+    ).rejects.toBeInstanceOf(PrivacyPolicyViolationError);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("accepts k=2/n=3 with 3 kinds and no kind receives K shares", async () => {
+    const kinds = new Map<string, RouteTransportAdapter["kind"]>();
+    const sent: PaddedWireShare[] = [];
+    const adopter = (id: string, kind: RouteTransportAdapter["kind"]) => {
+      kinds.set(id, kind);
+      return makeMockAdapter(id, kind, { sink: sent });
+    };
+    const router = new MultipathTransportRouter([
+      adopter("p2p-mesh", "p2p_edge_mesh"),
+      adopter("https-cf", "https_relay"),
+      adopter("tor-v3", "tor_onion_v3"),
+    ]);
+
+    const res = await router.dispatchSealedPack("peer-dest", new Uint8Array([7, 8, 9]), {
+      type: "split_multipath",
+      thresholdK: 2,
+      totalSharesN: 3,
+    });
+
+    expect(res.deliveredVia).toHaveLength(3);
+    expect(sent).toHaveLength(3);
+    const perKind = new Map<string, number>();
+    for (const id of res.deliveredVia) {
+      const kind = kinds.get(id)!;
+      perKind.set(kind, (perKind.get(kind) ?? 0) + 1);
+    }
+    expect(perKind.size).toBe(3);
+    for (const count of perKind.values()) {
+      expect(count).toBeLessThan(2);
+    }
   });
 
   it("rejects unknown routing modes without dispatching anything (fail-closed)", async () => {
