@@ -1,7 +1,7 @@
 import type { RoleAssignment } from "../authz/index.js";
 import type { GovernanceSnapshot } from "../governance/merge.js";
-import type { MerkleTree } from "../trust/evidentia.js";
 import { InMemoryStorage, type IStorage } from "../storage/index.js";
+import type { MerkleTree } from "../trust/evidentia.js";
 import type {
 	NamespaceCapabilityGrant,
 	NodoId,
