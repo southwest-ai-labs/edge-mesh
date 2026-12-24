@@ -129,6 +129,7 @@ await owner.revoke(guestId);                                 // signed revocatio
 | `@swal/edge-mesh/web/trust` | Signed **grants** and **revocations** with a delegation budget, a root-anchored `TrustStore` and `can(device, module, level)` |
 | `@swal/edge-mesh/web/oplog` | One append-only, signed, hash-chained log per device, gated by the grants, with quarantine and a catch-up protocol |
 | `@swal/edge-mesh/web/merge` | Deterministic projections of accepted ops: `lwwField`, `eventLog`, `ledger` |
+| `@swal/edge-mesh/capsules` | Signed public listings with an approximate location (`createSignedDiscoveryCapsule`, `verifySignedDiscoveryCapsule`), a private-data leak check and one-time disclosure tokens |
 | `@swal/edge-mesh` (raíz) | Legacy root barrel, generic surface only: `EdgeMesh`, mesh/gossip, identity, protocol, trust, storage, sync, snapshot, presence, authz, governance, chat, security, types |
 | `@swal/edge-mesh/protocol` | Envelopes, ML-DSA signing, canonical bytes, payload encryption (`cifrarPayload`/`abrirPayload`, `GuardiaReplay`, sessions) |
 | `@swal/edge-mesh/identity` | Post-quantum identity (ML-DSA-65 / ML-KEM-768) |
