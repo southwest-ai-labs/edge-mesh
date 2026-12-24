@@ -17,7 +17,7 @@
 | `@orionhealth/malla-medica` | `file:` → core local | `./identity`, `./types`, `./protocol` |
 | `@swal/maloca-bridge` | `file:` → core local | Raíz (`EdgeMesh`), `./identity`, `./types`, `./transport` (solo mocks en tests) |
 | `@swal/maloca-mesh` | `file:` → core local | Raíz, `./types`, `./identity`, `./trust`, `./protocol`, `./node-memory` |
-| `@swal/edge-mesh-react` (in-repo) | peer `^0.2.0` | Raíz (tipo `EdgeMesh`) |
+| `@swal/edge-mesh-react` (in-repo) | peer `^0.3.0` | Raíz (tipo `EdgeMesh`) |
 
 No consumidores (copias separadas, no siguen a este core):
 
