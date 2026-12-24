@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `assertCapsuleNoPiiLeak`.
   - `issueOneTimeDisclosureToken` / `redeemOneTimeDisclosureToken`: a pure state
     transition. The issuer must persist the redeemed token atomically before
-    disclosing the payload.
+    disclosing the payload. Unreadable, future or expired dates are rejected.
 
 ### Changed
 - Repository links point to `southwest-ai-labs/edge-mesh`.

@@ -265,6 +265,13 @@ export function redeemOneTimeDisclosureToken<TPayload>(
 			updatedToken: token,
 		};
 	}
+	if (!(Date.parse(token.createdAt) <= Date.parse(nowIso))) {
+		return {
+			accepted: false,
+			reason: "Token is not valid yet.",
+			updatedToken: token,
+		};
+	}
 	if (!(Date.parse(nowIso) <= Date.parse(token.expiresAt))) {
 		return {
 			accepted: false,

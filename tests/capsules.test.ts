@@ -152,4 +152,25 @@ describe("@swal/edge-mesh capsules", () => {
 		expect(result.accepted).toBe(false);
 		expect(result.payload).toBeUndefined();
 	});
+
+	it("rejects disclosure when the creation date is unreadable or in the future", () => {
+		for (const createdAt of ["never", "2026-12-25T00:00:00.000Z"]) {
+			const token = issueOneTimeDisclosureToken({
+				tokenId: "t",
+				appId: "nido",
+				capsuleId: "c",
+				recipientDid: "r",
+				createdAt,
+				expiresAt: "2026-12-30T00:00:00.000Z",
+				payload: "address",
+			});
+			const result = redeemOneTimeDisclosureToken(
+				token,
+				"r",
+				"2026-12-24T12:00:00.000Z",
+			);
+			expect(result.accepted).toBe(false);
+			expect(result.payload).toBeUndefined();
+		}
+	});
 });
