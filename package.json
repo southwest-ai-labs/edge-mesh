@@ -1,6 +1,6 @@
 {
   "name": "@swal/edge-mesh",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "workspaces": [
     ".",
     "packages/*"
@@ -39,6 +39,11 @@
       "types": "./dist/web/merge/index.d.ts",
       "import": "./dist/web/merge/index.js",
       "default": "./dist/web/merge/index.js"
+    },
+    "./capsules": {
+      "types": "./dist/capsules/index.d.ts",
+      "import": "./dist/capsules/index.js",
+      "default": "./dist/capsules/index.js"
     },
     "./protocol": {
       "types": "./dist/protocol/index.d.ts",
@@ -169,11 +174,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/iberi22/edge-mesh.git"
+    "url": "git+https://github.com/southwest-ai-labs/edge-mesh.git"
   },
-  "homepage": "https://github.com/iberi22/edge-mesh#readme",
+  "homepage": "https://github.com/southwest-ai-labs/edge-mesh#readme",
   "bugs": {
-    "url": "https://github.com/iberi22/edge-mesh/issues"
+    "url": "https://github.com/southwest-ai-labs/edge-mesh/issues"
   },
   "engines": {
     "node": ">=22.0.0"

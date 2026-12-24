@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] - 2026-12-24
+
+### Added
+- `@swal/edge-mesh/capsules`: signed discovery capsules for publishing any
+  listing without its exact location.
+  - `createSignedDiscoveryCapsule` / `verifySignedDiscoveryCapsule`. The
+    signature covers the canonical, key-sorted form that travels on the wire;
+    verification rejects malformed, altered, expired and not-yet-valid capsules.
+    The caller resolves the signer's public key from a source it trusts.
+  - `canonicalCapsuleTopic` and `fuzzGeohash` (at most 6 characters).
+  - `assertCapsuleNoPiiLeak`.
+  - `issueOneTimeDisclosureToken` / `redeemOneTimeDisclosureToken`: a pure state
+    transition. The issuer must persist the redeemed token atomically before
+    disclosing the payload. Unreadable, future or expired dates are rejected.
+
+### Changed
+- Repository links point to `southwest-ai-labs/edge-mesh`.
+
 ## [0.1.1] - 2026-10-11
 
 ### Fixed
