@@ -130,13 +130,13 @@ await owner.revoke(guestId);                                 // signed revocatio
 | `@swal/edge-mesh/web/oplog` | One append-only, signed, hash-chained log per device, gated by the grants, with quarantine and a catch-up protocol |
 | `@swal/edge-mesh/web/merge` | Deterministic projections of accepted ops: `lwwField`, `eventLog`, `ledger` |
 | `@swal/edge-mesh/capsules` | Signed public listings with an approximate location (`createSignedDiscoveryCapsule`, `verifySignedDiscoveryCapsule`), a private-data leak check and one-time disclosure tokens |
-| `@swal/edge-mesh` (raíz) | Legacy root barrel, generic surface only: `EdgeMesh`, mesh/gossip, identity, protocol, trust, storage, sync, snapshot, presence, authz, governance, chat, security, types |
+| `@swal/edge-mesh` (root) | Legacy root barrel, generic surface only: `EdgeMesh`, mesh/gossip, identity, protocol, trust, storage, sync, snapshot, presence, authz, governance, chat, security, types |
 | `@swal/edge-mesh/protocol` | Envelopes, ML-DSA signing, canonical bytes, payload encryption (`cifrarPayload`/`abrirPayload`, `GuardiaReplay`, sessions) |
 | `@swal/edge-mesh/identity` | Post-quantum identity (ML-DSA-65 / ML-KEM-768) |
 | `@swal/edge-mesh/types` | Shared types: core `TIPO_MENSAJE` registry, `Envolvente`, `NodoId` (domain packages define their own message-type strings) |
 | `@swal/edge-mesh/transport` | Browser-safe transports: `MemoryTransport`, `PeerJSTransport`, relay config, `ITransport` |
 | `@swal/edge-mesh/transport/node` | Node-only transports: Tor onion transport + relay server |
-| `@swal/edge-mesh/trust` | Generic karma + signed evidence (Merkle): `KarmaManager`, `EvidentiaManager`, `MerkleTree` |
+| `@swal/edge-mesh/trust` | Deterministic reputation & signed Merkle evidence: `KarmaManager`, `EvidentiaManager`, `MerkleTree` |
 | `@swal/edge-mesh/node-memory` | Node-only offline-first semantic memory (Xavier store) |
 | `@swal/edge-mesh/gpu-agent` | GPU agent plugin (task queue + CPU fallback) |
 
